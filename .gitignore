@@ -1,0 +1,20 @@
+# IDE state, user presets and local build trees
+.idea/
+.vs/
+CMakeUserPresets.json
+cmake-build-*/
+/build/
+CMakeFiles/
+CMakeCache.txt
+compile_commands.json
+
+# Generated outputs for the engine, games and plugins
+Binaries/
+DerivedDataCache/
+Intermediate/
+Saved/
+
+# Private originals and local copies of licensed content
+SourceArt/
+Content/Private/
+Content/Synty/
