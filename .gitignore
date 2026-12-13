@@ -16,5 +16,5 @@ Saved/
 
 # Private originals and local copies of licensed content
 SourceArt/
-Content/Private/
-Content/Synty/
+**/Content/Private/
+**/Content/Synty/

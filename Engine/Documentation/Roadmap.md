@@ -30,15 +30,15 @@ M0–M2 are the first development cycle. A basic M4 viewport can move forward af
 
 The starting tree has a CMake 4.3 requirement, a shared library and a single `hello()` function in `library.cpp` / `library.h`. There is no game entry point, test suite or Git repository at planning time. The inspected CLion toolchain has CMake 4.3.1, Ninja and MinGW GCC 15.2. The terminal resolves CMake 4.1.2.
 
-Make these small changes in order during implementation.
+Completed on 2026-12-13. See the [build guide and verification results](Building.md), [reference PC](Benchmarks/ReferencePC.md), [POLYGON Office inventory](SyntyInventory.md) and [original test fixtures](../Content/Tests/README.md).
 
-- [ ] **M0.1** Initialize local version control if still absent. Ignore `.idea/`, `cmake-build-*/`, generated engine and game paths, user settings and private art before staging anything. Capture the starter and planning documents. Keep remote publication separate.
-- [ ] **M0.2** Align the build tools. Test a CMake 4.1 minimum for the current simple project, specify C++20 per target, disable compiler extensions and add shared Debug and Release Ninja presets. Keep machine-specific compiler paths in local settings. Document CLion and terminal setup.
-- [ ] **M0.3** Add `Engine/Source/Runtime/Core`, `Engine/Source/Programs/AceBench` and `Engine/Source/Programs/AceTests` with their own CMake files. Create a static Core target with one diagnostic function, a runnable benchmark entry point and one CTest smoke test. Retire the placeholder shared target and both library files once the replacement runs.
-- [ ] **M0.4** Add build instructions and a clean-build check for each preset. Route intermediate files to separate configuration directories. Ensure build output and local paths do not enter source control.
-- [ ] **M0.5** Record the reference PC for [benchmarking](ScaleTests.md). Choose one available Synty pack and inventory models, textures, rigs, animations, source formats and permitted uses. Keep a self-created cube and simple character fixture for tests without private downloads.
+- [x] **M0.1** Initialize local version control, ignore generated files and private art, and preserve the starter and planning documents locally.
+- [x] **M0.2** Test CMake 4.1 with C++20, compiler extensions disabled and shared Debug and Release Ninja presets. Document CLion and terminal setup.
+- [x] **M0.3** Replace the placeholder shared library with static Core, AceBench and AceTests targets in separate modules. Test build identification and program startup.
+- [x] **M0.4** Add a clean-build check for each preset. Keep intermediate files separate and exclude build output and local paths from source control.
+- [x] **M0.5** Record reference hardware, inventory POLYGON Office and create independent cube and character fixtures. The local pack is Unreal-only. Verify the actual licence and obtain authorized source models and textures before M5 import.
 
-**Exit** — From a clean source tree, run the proposed commands below for Debug and Release. CLion opens the same targets, the tests pass and AceBench prints a build identifier and exits successfully. No graphics SDK or commercial asset is needed.
+**Exit** — From a clean source tree, run the commands below for Debug and Release. CLion opens the same targets, the tests pass and AceBench prints a build identifier and exits successfully. No graphics SDK or commercial asset is needed.
 
 ```powershell
 cmake --preset windows-debug
@@ -46,7 +46,7 @@ cmake --build --preset windows-debug
 ctest --preset windows-debug --output-on-failure
 ```
 
-These are planned preset names. Use `windows-release` for the optimized equivalent.
+Use `windows-release` for the optimized equivalent.
 
 ## M1 — Make one match reproducible
 
