@@ -50,11 +50,13 @@ Use `windows-release` for the optimized equivalent.
 
 ## M1 — Make one match reproducible
 
-- [ ] Implement a fixed-step simulation library with a tick number, manually advanceable clock and seeded random streams. Keep profiling time separate from gameplay.
-- [ ] Add generation-checked entity handles, dense position, velocity, ownership, order and health arrays. Test slot reuse, batch creation, destruction and stable iteration.
-- [ ] Define a versioned scenario and command format. Implement spawn, move and stop with ordered application, validation and explicit error reporting. Add minimal RTS code in `RTSSim`. Keep the generic simulation unaware of factions or victory rules.
-- [ ] Record scenario ID, content digest, build and schema versions, seed, settings and commands. Add headless record, replay, state hash and first-divergence diagnostics.
-- [ ] Save and restore a tick-boundary snapshot including allocator state, random streams, commands in flight and pending work. Test invalid data and reject incompatible versions clearly.
+Completed on 2026-12-13. See [ReplayLab commands, checkpoint results and limitations](ReplayLab.md).
+
+- [x] Implement a fixed-step simulation library with a tick number, manually advanceable clock and seeded random streams. Keep profiling time separate from gameplay.
+- [x] Add generation-checked entity handles, dense position, velocity, ownership, order and health arrays. Test slot reuse, batch creation, destruction and stable iteration.
+- [x] Define a versioned scenario and command format. Implement spawn, move and stop with ordered application, validation and explicit error reporting. Add minimal RTS code in `RTSSim`. Keep the generic simulation unaware of factions or victory rules.
+- [x] Record scenario ID, content digest, build and schema versions, seed, settings and commands. Add headless record, replay, state hash and first-divergence diagnostics.
+- [x] Save and restore a tick-boundary snapshot including allocator state, random streams, commands in flight and pending work. Test invalid data and reject incompatible versions clearly.
 
 **Exit** — Pass ReplayLab. A changed order causes a detectable divergence at the expected tick. Replaying under different frame schedules yields identical same-build results.
 

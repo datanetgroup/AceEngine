@@ -8,7 +8,7 @@ Use CMake 4.1 or later with its matching CTest, Ninja and a C++20 compiler. The 
 
 1. Open the repository root containing `CMakeLists.txt`. Select the bundled MinGW toolchain with Ninja.
 2. In **Settings → Build, Execution, Deployment → CMake**, enable the `windows-debug` and `windows-release` preset profiles. Reload the CMake project. An existing IDE Debug profile also works and uses its own build directory.
-3. Build and run **AceBench**. Expect the engine version, configuration and compiler. **AceCore** is a static library. Run **All CTest** to check both Core and program startup.
+3. Build and run **AceBench**. Expect the engine version, configuration, compiler and usage. Add `--scenario ReplayLab --seed 42` to its program arguments for the [M1 exercise](ReplayLab.md). Run **All CTest** for the complete suite, including tests that launch separate processes.
 
 Keep custom paths in local toolchain settings, the shell environment or an ignored `CMakeUserPresets.json`. If switching compilers, reconfigure with a fresh cache.
 
