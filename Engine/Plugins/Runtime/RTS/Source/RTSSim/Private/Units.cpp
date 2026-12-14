@@ -93,6 +93,20 @@ namespace Ace::RTS
         }
     }
 
+    void Units::WriteSnapshot(std::span<UnitSnapshot> output) const
+    {
+        static_assert(StepLimit <= INT16_MAX && MaxHealth <= UINT16_MAX);
+        if (output.size() != positions.size())
+            throw std::invalid_argument("Snapshot requires one row per live unit");
+        const auto ids = Dense();
+        for (std::size_t row = 0; row < output.size(); ++row)
+        {
+            output[row] = {ids[row], positions[row],
+                static_cast<std::int16_t>(velocities[row].x), static_cast<std::int16_t>(velocities[row].z),
+                static_cast<std::uint16_t>(owners[row]), static_cast<std::uint16_t>(health[row])};
+        }
+    }
+
     void Units::Write(std::ostream& out) const
     {
         entities.Write(out);

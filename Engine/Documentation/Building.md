@@ -50,4 +50,4 @@ AceBench | Ace Engine 0.1.0 | Debug | GNU 15.2.0
 AceBench | Ace Engine 0.1.0 | Release | GNU 15.2.0
 ```
 
-This identifier describes a configuration. Record the source revision separately when comparing future benchmarks. No simulation or graphics performance has been measured yet.
+This identifier describes a configuration. Record the source revision separately when comparing benchmarks. For current performance checks, use [March](March.md).

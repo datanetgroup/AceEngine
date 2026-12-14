@@ -6,6 +6,7 @@
 void RunSimulationTests();
 void RunUnitsTests();
 void RunMatchTests();
+void RunSpatialGridTests();
 void RunReplayTests();
 
 static void CheckBuild()
@@ -22,6 +23,7 @@ int main(int argc, char** argv)
         {"Simulation.Basics", RunSimulationTests},
         {"RTSSim.Units", RunUnitsTests},
         {"RTSSim.Commands", RunMatchTests},
+        {"RTSSim.SpatialGrid", RunSpatialGridTests},
         {"ReplayLab.Determinism", RunReplayTests},
     };
     bool ran = false;

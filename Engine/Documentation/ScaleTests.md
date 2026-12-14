@@ -2,7 +2,7 @@
 
 [Overview](../../README.md) · [Roadmap](Roadmap.md) · [Architecture](Architecture.md)
 
-**All figures are initial engineering targets. No performance has been measured yet.** The first major test is 50,000 active units in a headless simulation. The final acceptance test repeats the workload in a playable, packaged game. Report the two results separately.
+**M2 measured the headless March workload.** See the [December 2026 results](Benchmarks/March-20261214.md). The budgets below remain targets for future tests. The final acceptance test repeats the workload in a playable, packaged game. Report the two results separately.
 
 ## What counts
 
@@ -17,7 +17,7 @@
 3. Use a smaller 100-unit fixture for automated checks, then 1,000 and 10,000 for diagnosis. Run **50,000** for acceptance and **75,000** for headroom. Keep density comparable by expanding the starting area. Also run a fixed-area crowd test to isolate density costs.
 4. Save the input, configuration, per-stage timings, state hashes and summary under `Saved/Benchmarks/<run-id>/`. Commit compact reports with hardware and scenario versions under `Engine/Documentation/Benchmarks/`. Review regressions against the same workload. Keep traces local unless needed for a specific investigation.
 
-Proposed future CLI for a recorded benchmark, once M2 is implemented
+Run the [March benchmark](March.md) from the Release binary directory, or use its full path from the project root.
 
 ```powershell
 AceBench.exe --scenario March --units 50000 --seed 42 --hz 20 --warmup-ticks 200 --ticks 2400 --runs 3 --report json

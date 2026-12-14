@@ -1,6 +1,6 @@
 # Windows benchmark reference PC
 
-Hardware inventory for the [scale tests](../ScaleTests.md), recorded on 2026-12-13 during M0. The first simulation timing run is scheduled for M2.
+Hardware inventory for the [scale tests](../ScaleTests.md), recorded on 2026-12-13 during M0 and rechecked for the [M2 baseline](March-20261214.md) on 2026-12-14.
 
 | Component | Baseline |
 |---|---|

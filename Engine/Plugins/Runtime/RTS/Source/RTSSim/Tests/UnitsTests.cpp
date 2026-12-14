@@ -64,6 +64,14 @@ namespace
         units.Step();
         Check(restored.Position(replacement) == Point{5, 6}, "Stale command affected replacement");
         Check(restored.Position(last) == Point{124, -124}, "Swapped unit lost its order");
+        std::vector<UnitSnapshot> view(restored.Dense().size());
+        restored.WriteSnapshot(view);
+        Check(view[10] == UnitSnapshot{last, {124,-124}, 25,-25, 2,100}, "Compacted view lost swapped row");
+        Check(view.back() == UnitSnapshot{replacement, {5,6}, 0,0, 1,100}, "Snapshot has stale data");
+        restored.Step();
+        Check(view[10].position == Point{124,-124}, "Snapshot aliased live positions");
+        units.Step();
+        ExpectFailure([&] { restored.WriteSnapshot({}); }, "Accepted undersized snapshot");
         std::ostringstream direct, resumed;
         units.Write(direct);
         restored.Write(resumed);

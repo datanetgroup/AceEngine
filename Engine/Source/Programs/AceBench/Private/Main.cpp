@@ -1,5 +1,6 @@
 #include <AceBench/ReplayLab.h>
 #include <Core/BuildInfo.h>
+#include "March.h"
 
 #include <charconv>
 #include <filesystem>
@@ -15,7 +16,9 @@ namespace
 
     constexpr auto Usage =
         "AceBench --scenario ReplayLab [--seed N] [--record FILE [--save FILE]]\n"
-        "AceBench --replay FILE [--resume FILE]\n";
+        "AceBench --replay FILE [--resume FILE]\n"
+        "AceBench --scenario March [--units N] [--seed N] [--hz 20] [--warmup-ticks N] [--ticks N]\n"
+        "    [--runs N] [--layout lanes|crowd] [--pace realtime|fast] [--report text|json] [--output DIR]\n";
 
     std::string ReadFile(const fs::path& path)
     {
@@ -49,21 +52,28 @@ namespace
             throw std::runtime_error("Could not write " + path.string());
     }
 
-    Result Execute(int argc, char** argv)
+    Arguments Parse(int argc, char** argv)
     {
-        std::map<std::string_view, std::string> args;
+        Arguments args;
         for (int i = 1; i < argc; i += 2)
         {
             const std::string_view key(argv[i]);
-            if (key != "--scenario" && key != "--seed" && key != "--record" &&
-                key != "--save" && key != "--replay" && key != "--resume")
-                throw std::invalid_argument("Unknown option: " + std::string(key));
+            if (!key.starts_with("--"))
+                throw std::invalid_argument("Expected option: " + std::string(key));
             if (i + 1 == argc || !*argv[i + 1] || std::string_view(argv[i + 1]).starts_with("--"))
                 throw std::invalid_argument("Missing value for " + std::string(key));
             if (!args.emplace(key, argv[i + 1]).second)
                 throw std::invalid_argument("Duplicate option: " + std::string(key));
         }
+        return args;
+    }
 
+    Result Execute(Arguments args)
+    {
+        for (const auto& [key, value] : args)
+            if (key != "--scenario" && key != "--seed" && key != "--record" &&
+                key != "--save" && key != "--replay" && key != "--resume")
+                throw std::invalid_argument("Unknown option: " + std::string(key));
         if (args.contains("--replay"))
         {
             if (args.size() != (args.contains("--resume") ? 2u : 1u))
@@ -111,15 +121,19 @@ namespace
 
 int main(int argc, char** argv)
 {
-    std::cout << "AceBench | " << Ace::GetBuildIdentifier() << '\n';
-    if (argc == 1 || (argc == 2 && std::string_view(argv[1]) == "--help"))
-    {
-        std::cout << Usage;
-        return 0;
-    }
     try
     {
-        const auto result = Execute(argc, argv);
+        const bool help = argc == 1 || (argc == 2 && std::string_view(argv[1]) == "--help");
+        auto args = help ? Arguments{} : Parse(argc, argv);
+        if (args.contains("--scenario") && args.at("--scenario") == "March")
+            return RunMarch(args);
+        std::cout << "AceBench | " << Ace::GetBuildIdentifier() << '\n';
+        if (help)
+        {
+            std::cout << Usage;
+            return 0;
+        }
+        const auto result = Execute(std::move(args));
         for (const auto tick : {100, 200, 300})
             if (result.hashes[tick] != 0)
                 std::cout << "Checkpoint tick=" << tick << " hash=" << Ace::Bench::Hex(result.hashes[tick]) << '\n';

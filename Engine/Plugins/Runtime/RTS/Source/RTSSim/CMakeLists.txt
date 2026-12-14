@@ -1,6 +1,8 @@
 add_library(AceRTSSim STATIC
     Public/RTSSim/Units.h
     Public/RTSSim/Match.h
+    Public/RTSSim/SpatialGrid.h
+    Private/SpatialGrid.cpp
     Private/Units.cpp
     Private/Match.cpp
 )

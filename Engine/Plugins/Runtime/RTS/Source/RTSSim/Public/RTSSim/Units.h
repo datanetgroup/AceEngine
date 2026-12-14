@@ -25,6 +25,17 @@ namespace Ace::RTS
         return p.x >= -MapLimit && p.x <= MapLimit && p.z >= -MapLimit && p.z <= MapLimit;
     }
 
+    // Transient view for consumers of a completed tick. Full saves use Units::Write.
+    struct UnitSnapshot
+    {
+        Sim::Entity id;
+        Point position;
+        std::int16_t dx, dz;
+        std::uint16_t owner, health;
+        bool operator==(const UnitSnapshot&) const = default;
+    };
+    static_assert(sizeof(UnitSnapshot) == 24);
+
     class Units
     {
     public:
@@ -38,6 +49,9 @@ namespace Ace::RTS
         [[nodiscard]] std::uint32_t Owner(Sim::Entity unit) const { return owners[entities.Index(unit)]; }
         [[nodiscard]] Point Position(Sim::Entity unit) const { return positions[entities.Index(unit)]; }
         [[nodiscard]] std::span<const Sim::Entity> Dense() const { return entities.Dense(); }
+        [[nodiscard]] std::span<const Point> Positions() const { return positions; }
+        [[nodiscard]] std::span<const Point> Destinations() const { return destinations; }
+        void WriteSnapshot(std::span<UnitSnapshot> output) const;
 
         void Write(std::ostream& out) const;
         static Units Read(std::istream& in);

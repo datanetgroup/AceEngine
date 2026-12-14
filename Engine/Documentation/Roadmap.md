@@ -62,10 +62,12 @@ Completed on 2026-12-13. See [ReplayLab commands, checkpoint results and limitat
 
 ## M2 — Prove the first 50,000-unit workload
 
-- [ ] Generate the March lanes, unit groups and synchronized orders from a seed. Implement a uniform spatial grid and a compact snapshot writer. Prove grid queries against a brute-force reference on a small map.
-- [ ] Instrument commands, movement, spatial updates, deferred changes, snapshot generation, allocations and total tick work. Export machine-readable results with a human-readable summary.
-- [ ] Run the [scale matrix](ScaleTests.md) in Release. Compare 1,000, 10,000, 50,000 and 75,000. Investigate superlinear growth and per-tick allocation before adding threads.
-- [ ] Record a baseline. If needed, partition independent work into fixed ranges, merge in a stable order and compare hashes against the single-thread path.
+Completed on 2026-12-14. See the [March workload](March.md) and [measured baseline](Benchmarks/March-20261214.md). The 50,000-unit runs passed on one thread. Keep that implementation as the reference for navigation work.
+
+- [x] Generate the March lanes, unit groups and synchronized orders from a seed. Implement a uniform spatial grid and a compact snapshot writer. Prove grid queries against a brute-force reference on a small map.
+- [x] Instrument commands, movement, spatial updates, deferred changes, snapshot generation, allocations and total tick work. Export machine-readable results with a human-readable summary.
+- [x] Run the [scale matrix](ScaleTests.md) in Release. Compare 1,000, 10,000, 50,000 and 75,000. Investigate superlinear growth and per-tick allocation before adding threads.
+- [x] Record a baseline. If needed, partition independent work into fixed ranges, merge in a stable order and compare hashes against the single-thread path.
 
 **Exit** — March passes the 50,000 target on the recorded PC and the 75,000 report identifies headroom or the limiting stage. If 50,000 misses, optimize the measured bottleneck and repeat before expanding scope.
 
@@ -73,7 +75,7 @@ Completed on 2026-12-13. See [ReplayLab commands, checkpoint results and limitat
 
 - [ ] Define walkable cells, obstacle footprints, team start zones and clearance for two unit sizes. Build a simple grid search and small fixtures for corners, narrow gaps and impossible goals.
 - [ ] Add selection groups, queued waypoints, formation orientation and slot assignment. Send one group through a shared route, then let individual units steer into their slots. Handle changing membership and deaths.
-- [ ] Add local separation, arrival tolerance and a stuck-unit diagnostic. Measure neighbor counts in dense cells. Test crossing crowds, opposing traffic and blocked destinations.
+- [ ] Add local separation, arrival tolerance and a stuck-unit diagnostic. Measure peak cell occupancy, candidates examined and accepted neighbors as suggested by the [M2 density results](Benchmarks/March-20261214.md). Test crossing crowds, opposing traffic and blocked destinations.
 - [ ] Queue path work with a deterministic node budget. Invalidate affected routes after a building appears or disappears. Compare sector paths or shared flow fields against the baseline if route work dominates.
 - [ ] Add a trace with desired velocity, current slot, route and reason for waiting. Display it in M4. Include route queues and invalidation state in replay checks.
 
