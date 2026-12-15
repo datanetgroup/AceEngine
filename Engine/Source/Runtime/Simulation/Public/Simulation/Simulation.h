@@ -48,6 +48,7 @@ namespace Ace::Sim
         std::uint32_t slot = 0;
         std::uint32_t generation = 0;
         auto operator<=>(const Entity&) const = default;
+        [[nodiscard]] bool CanRecycle() const noexcept { return generation != UINT32_MAX; }
     };
 
     class EntityPool
@@ -58,7 +59,9 @@ namespace Ace::Sim
         bool Destroy(Entity entity);
         [[nodiscard]] bool Alive(Entity entity) const noexcept;
         [[nodiscard]] std::size_t Index(Entity entity) const;
-        [[nodiscard]] std::span<const Entity> Dense() const noexcept { return dense; }
+        // Borrowed rows are valid only until the next structural change.
+        [[nodiscard]] std::span<const Entity> Dense() const & noexcept { return dense; }
+        std::span<const Entity> Dense() const && = delete;
 
         void Write(std::ostream& out) const;
         static EntityPool Read(std::istream& in, std::size_t maxSlots);

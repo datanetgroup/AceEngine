@@ -19,7 +19,9 @@ $save = 'Engine/Saved/M1/demo.save'
 
 The first command creates the timeline and a tick 200 snapshot. The second runs the recording from tick 1. The third checks the restored snapshot against the tick 200 hash, then uses the recording for the remaining inputs. Each replay checks every simulated tick and exits with an error on the first mismatch.
 
-Use the same build for all three commands. In CLion, select **AceBench** with program arguments `--scenario ReplayLab --seed 42` for a run without files. The seed defaults to 42 and accepts an unsigned 64-bit integer.
+Use the same build for all three commands. The 0.3.1 build rejects recordings from 0.3.0 under the existing compatibility check. Preserve older recordings and use their original build for playback. In CLion, select **AceBench** with program arguments `--scenario ReplayLab --seed 42` for a run without files. The seed defaults to 42 and accepts an unsigned 64-bit integer.
+
+The tool checks both output paths before replacing existing data. The writes are separate, so disk or process failures can still leave an incomplete pair. A failed path check can leave a newly created empty file. Store important recordings under unique names.
 
 ## Expected results
 

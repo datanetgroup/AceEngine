@@ -48,9 +48,13 @@ namespace Ace::RTS
         [[nodiscard]] bool Alive(Sim::Entity unit) const { return entities.Alive(unit); }
         [[nodiscard]] std::uint32_t Owner(Sim::Entity unit) const { return owners[entities.Index(unit)]; }
         [[nodiscard]] Point Position(Sim::Entity unit) const { return positions[entities.Index(unit)]; }
-        [[nodiscard]] std::span<const Sim::Entity> Dense() const { return entities.Dense(); }
-        [[nodiscard]] std::span<const Point> Positions() const { return positions; }
-        [[nodiscard]] std::span<const Point> Destinations() const { return destinations; }
+        // Borrowed columns. Reacquire after a spawn or removal, or copy with WriteSnapshot.
+        [[nodiscard]] std::span<const Sim::Entity> Dense() const & { return entities.Dense(); }
+        [[nodiscard]] std::span<const Point> Positions() const & { return positions; }
+        [[nodiscard]] std::span<const Point> Destinations() const & { return destinations; }
+        std::span<const Sim::Entity> Dense() const && = delete;
+        std::span<const Point> Positions() const && = delete;
+        std::span<const Point> Destinations() const && = delete;
         void WriteSnapshot(std::span<UnitSnapshot> output) const;
 
         void Write(std::ostream& out) const;

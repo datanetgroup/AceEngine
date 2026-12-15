@@ -39,9 +39,11 @@ namespace Ace::RTS
 
         // Validate the envelope now and check ownership and liveness at execution.
         void Submit(Command command);
+        // If a tick throws after mutation, discard this match and restore a completed tick.
         [[nodiscard]] std::vector<Rejection> Step();
-        [[nodiscard]] Sim::Tick Current() const { return clock.Current(); }
-        [[nodiscard]] const Units& Army() const { return units; }
+        [[nodiscard]] Sim::Tick Current() const;
+        [[nodiscard]] const Units& Army() const &;
+        const Units& Army() const && = delete;
 
         [[nodiscard]] std::string Snapshot() const;
         static Match Restore(std::string_view snapshot);
@@ -52,8 +54,10 @@ namespace Ace::RTS
             bool operator()(const Command& a, const Command& b) const { return a.Key() < b.Key(); }
         };
         std::string_view Apply(const Command& command);
+        void RequireBoundary() const;
 
         Sim::FixedStepClock clock;
+        bool incompleteTick = false;
         Units units;
         std::int32_t spread;
         std::array<Sim::RandomStream, 2> deployment;

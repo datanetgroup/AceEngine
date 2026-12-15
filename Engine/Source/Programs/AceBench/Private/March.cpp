@@ -87,8 +87,7 @@ namespace Ace::Bench
                 const auto moved = Clock::now();
                 grid.Rebuild(army.Positions());
                 const auto indexed = Clock::now();
-                for (std::size_t i = 0; i < nearby.size(); ++i)
-                    nearby[i] = grid.CountNearby(i);
+                grid.CountAllNearby(nearby);
                 const auto queried = Clock::now();
                 if (tick % LegTicks == 0)
                     QueueOrders(-sign);

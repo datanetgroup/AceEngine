@@ -1,4 +1,5 @@
 #include <AceBench/ReplayLab.h>
+#include <TestSupport/Checks.h>
 
 #include <algorithm>
 #include <stdexcept>
@@ -9,11 +10,7 @@ namespace
     using namespace Ace::Bench;
     using namespace std::chrono_literals;
 
-    void Check(bool ok, const char* message)
-    {
-        if (!ok)
-            throw std::runtime_error(message);
-    }
+    using Test::Check;
 
     void ExpectError(auto action, std::string_view diagnostic)
     {
@@ -31,6 +28,8 @@ namespace
 void RunReplayTests()
 {
     const auto scenario = ReplayLab(42);
+    const std::array invalidFrame{std::chrono::milliseconds::max()};
+    ExpectError([&] { Run(scenario, nullptr, {}, invalidFrame); }, "fit in nanoseconds");
     const auto direct = Run(scenario);
     Check(direct.finalUnits == 100 && direct.hashes[100] == 0x0c04d73c6bb4bc81ULL
           && direct.hashes[200] == 0xa27367e050c666a8ULL && direct.hashes[300] == 0xfc07d3d75f429d37ULL

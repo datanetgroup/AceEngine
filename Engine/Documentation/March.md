@@ -37,7 +37,17 @@ To recheck an existing matrix, supply the directory printed at the start of the 
 cmake -DVERIFY_ONLY=ON -DRESULTS=Engine/Saved/Benchmarks/M2-20261214 -P Engine/Build/MarchMatrix.cmake
 ```
 
-AceBench checks workload invariants and repeatability. The matrix script separately checks the 50,000-unit paced lane runs against p95 ≤ 25 ms and p99 < 50 ms, and flags end-of-run debt. Inspect missed deadlines even when the percentiles pass. A single run cannot establish repeatability.
+AceBench checks workload invariants and repeatability. The matrix script checks that the binary checksums agree and checks the 50,000-unit paced lane runs against p95 ≤ 25 ms and p99 < 50 ms. It flags end-of-run debt. Inspect missed deadlines even when the percentiles pass. A single run reports `hashes_match: null` because repeatability requires at least two runs.
+
+### Compare with an earlier release
+
+On the reference PC, add the following argument to the matrix command to check against the M2 baseline. Use another baseline on different hardware. For an existing set of results, use the verification mode shown here.
+
+```powershell
+cmake -DVERIFY_ONLY=ON -DRESULTS=Engine/Saved/Benchmarks/M25-20261215 "-DBASELINE=Engine/Documentation/Benchmarks/March-20261214.csv" -P Engine/Build/MarchMatrix.cmake
+```
+
+[CompareMarch.cmake](../Build/CompareMarch.cmake) reads three rows from the compact CSV for each matching unit count, layout and pace. Each final state hash must match and every measured run must have zero C++ allocations. For relative timing it compares the median of the three run p95 values, rounded to microseconds. The check fails if the increase exceeds both 20% and 0.1 ms. The two thresholds are initial noise tolerances chosen for this PC. A single outlier still counts toward the independent worst-run budget. Recheck the raw trace before attributing a timing change to code.
 
 ## Workload
 
@@ -50,7 +60,7 @@ The [scenario](../Source/Programs/AceBench/Private/March.cpp) builds a fixed pop
 
 1. At tick 1 and every 400 ticks thereafter, expand each queued group order into individual `Units::Move` calls. Each target is 300 m to one side of the starting point. The order source is scripted and trusted. Cost excludes network input, individual player-command parsing and M1's sorted command queue.
 2. Advance the same dense unit arrays used by ReplayLab. Units translate 25 cm per tick along X. Each leg covers 100 m before the next reversal.
-3. Rebuild a [uniform grid](../Plugins/Runtime/RTS/Source/RTSSim/Public/RTSSim/SpatialGrid.h) using preallocated cell heads and row links. A unit visits its own 2 m cell and eight adjacent cells, then checks exact squared distances. Each query counts other units within 2 m, including the boundary. The total counts a nearby pair twice.
+3. Rebuild a [uniform grid](../Plugins/Runtime/RTS/Source/RTSSim/Public/RTSSim/SpatialGrid.h) with preallocated heads, links and an owned copy of the positions. Single-row queries visit the local 2 m cell and its eight neighbors. The batch query visits the remainder of the current list and only four adjacent cells. Each pair gets one squared-distance check, and both endpoints get a count for hits within 2 m, including the boundary. The total still counts a nearby pair twice.
 4. At the end of a leg, queue the next group orders for the next tick. No reinforcements, removals or other structural changes occur during March.
 5. Write one 24-byte snapshot row per unit into reusable storage. Each row has an ID and generation, position, velocity, owner and health. This is a read-only view of a completed tick. Full saved games still use M1 serialization.
 6. Check every ID, owner, position, velocity, health value, destination and neighboring count. An independent lattice calculation predicts neighbor counts. The automated test also compares the index to a brute-force scan of irregular point clouds. Hash the explicit state fields, tick, pending orders and neighbor counts. Compare hashes at every measured tick with the first repetition.

@@ -32,8 +32,11 @@ namespace Ace::Bench
     Result Run(const Scenario& scenario, const Hashes* expected, std::string_view halfway,
                std::span<const std::chrono::milliseconds> frames)
     {
-        if (std::ranges::any_of(frames, [](auto dt) { return dt.count() <= 0; }))
-            throw std::invalid_argument("Frame intervals must be positive");
+        // Check before converting to the clock's finer units to avoid signed overflow.
+        constexpr auto maxFrame = std::chrono::duration_cast<std::chrono::milliseconds>(
+            std::chrono::nanoseconds::max());
+        if (std::ranges::any_of(frames, [maxFrame](auto dt) { return dt.count() <= 0 || dt > maxFrame; }))
+            throw std::invalid_argument("Frame intervals must be positive and fit in nanoseconds");
         auto match = halfway.empty() ? RTS::Match(scenario.seed, SpawnSpread) : RTS::Match::Restore(halfway);
         Result result;
         const auto checkpoint = [&] {

@@ -1,4 +1,5 @@
 #include <Simulation/Simulation.h>
+#include <Core/Diagnostics.h>
 
 #include <istream>
 #include <ostream>
@@ -61,6 +62,7 @@ namespace Ace::Sim
         else
         {
             const auto index = freeSlots.back();
+            ACE_ASSERT(index < slots.size() && slots[index].row == UINT32_MAX);
             dense.push_back({index, slots[index].generation});
             slots[index].row = static_cast<std::uint32_t>(dense.size() - 1);
             freeSlots.pop_back();
@@ -73,7 +75,8 @@ namespace Ace::Sim
         if (!Alive(entity))
             return false;
         auto& slot = slots[entity.slot];
-        if (slot.generation == UINT32_MAX)
+        ACE_ASSERT(slot.row < dense.size() && dense[slot.row] == entity);
+        if (!entity.CanRecycle())
             throw std::overflow_error("Entity generation exhausted");
         freeSlots.push_back(entity.slot);
         dense[slot.row] = dense.back();
@@ -133,6 +136,8 @@ namespace Ace::Sim
                 throw std::runtime_error("Invalid entity generation");
         }
 
+        pool.dense.reserve(active);
+        pool.freeSlots.reserve(count - active);
         std::vector<bool> seen(count);
         for (std::uint32_t row = 0; row < count; ++row)
         {

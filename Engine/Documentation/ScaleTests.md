@@ -2,7 +2,7 @@
 
 [Overview](../../README.md) · [Roadmap](Roadmap.md) · [Architecture](Architecture.md)
 
-**M2 measured the headless March workload.** See the [December 2026 results](Benchmarks/March-20261214.md). The budgets below remain targets for future tests. The final acceptance test repeats the workload in a playable, packaged game. Report the two results separately.
+**M2 measured the headless March workload.** See the [original baseline](Benchmarks/March-20261214.md) and [M2.5 comparison](Benchmarks/March-20261215.md). The budgets below remain targets for future tests. The final acceptance test repeats the workload in a playable, packaged game. Report the two results separately.
 
 ## What counts
 

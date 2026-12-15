@@ -41,6 +41,24 @@ namespace Ace::RTS
             throw std::invalid_argument("Invalid spawn spread");
     }
 
+    void Match::RequireBoundary() const
+    {
+        if (incompleteTick)
+            throw std::logic_error("Incomplete match tick, restore a previous snapshot");
+    }
+
+    Sim::Tick Match::Current() const
+    {
+        RequireBoundary();
+        return clock.Current();
+    }
+
+    const Units& Match::Army() const &
+    {
+        RequireBoundary();
+        return units;
+    }
+
     void Match::Submit(Command c)
     {
         if (c.tick <= Current())
@@ -86,7 +104,11 @@ namespace Ace::RTS
         {
         case Action::Move:   units.Move(c.unit, c.target); break;
         case Action::Stop:   units.Stop(c.unit); break;
-        case Action::Remove: units.Remove(c.unit); break;
+        case Action::Remove:
+            if (!c.unit.CanRecycle())
+                return "Entity generation exhausted";
+            units.Remove(c.unit);
+            break;
         default: throw std::logic_error("Invalid queued command");
         }
         return {};
@@ -94,9 +116,12 @@ namespace Ace::RTS
 
     std::vector<Rejection> Match::Step()
     {
+        RequireBoundary();
         std::vector<Rejection> rejected;
-        clock.Step();
-        while (!pending.empty() && pending.begin()->tick == Current())
+        const auto tick = clock.Step();
+        // A failed allocation can interrupt a partially applied batch. Never publish or retry it.
+        incompleteTick = true;
+        while (!pending.empty() && pending.begin()->tick == tick)
         {
             const auto& command = *pending.begin();
             if (const auto reason = Apply(command); !reason.empty())
@@ -104,12 +129,14 @@ namespace Ace::RTS
             pending.erase(pending.begin());
         }
         units.Step();
+        incompleteTick = false;
         return rejected;
     }
 
     std::string Match::Snapshot() const
     {
         std::ostringstream out;
+        out.exceptions(std::ios::failbit | std::ios::badbit);
         out.imbue(std::locale::classic());
         out << "AceMatch 1\n" << Current() << ' ' << spread << ' '
             << deployment[0].State() << ' ' << deployment[1].State() << '\n';

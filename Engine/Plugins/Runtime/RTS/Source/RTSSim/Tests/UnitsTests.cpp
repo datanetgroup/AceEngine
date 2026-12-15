@@ -1,4 +1,5 @@
 #include <RTSSim/Units.h>
+#include <TestSupport/Checks.h>
 
 #include <sstream>
 #include <stdexcept>
@@ -7,18 +8,8 @@ namespace
 {
     using namespace Ace::RTS;
 
-    void Check(bool ok, const char* message)
-    {
-        if (!ok)
-            throw std::runtime_error(message);
-    }
-
-    void ExpectFailure(auto action, const char* message)
-    {
-        try { action(); }
-        catch (const std::exception&) { return; }
-        throw std::runtime_error(message);
-    }
+    using Ace::Test::Check;
+    using Ace::Test::ExpectThrow;
 
     void TestOrders()
     {
@@ -35,9 +26,9 @@ namespace
         units.Stop(id);
         units.Step();
         Check(units.Position(id) == Point{-23, -18}, "Stop left a pending movement");
-        ExpectFailure([&] { units.Spawn(0, {}); }, "Accepted invalid owner");
-        ExpectFailure([&] { units.Spawn(1, {MapLimit + 1, 0}); }, "Accepted invalid spawn");
-        ExpectFailure([&] { units.Move(id, {0, -MapLimit - 1}); }, "Accepted invalid move");
+        ExpectThrow<std::invalid_argument>([&] { units.Spawn(0, {}); }, "Accepted invalid owner");
+        ExpectThrow<std::invalid_argument>([&] { units.Spawn(1, {MapLimit + 1, 0}); }, "Accepted invalid spawn");
+        ExpectThrow<std::invalid_argument>([&] { units.Move(id, {0, -MapLimit - 1}); }, "Accepted invalid move");
         Check(units.Dense().size() == 1, "Invalid spawn changed the unit count");
     }
 
@@ -58,8 +49,8 @@ namespace
         const auto replacement = restored.Spawn(1, {5, 6});
         Check(replacement == units.Spawn(1, {5, 6}) && replacement.slot == removed.slot &&
               !restored.Alive(removed), "Restored slot generation mismatch");
-        ExpectFailure([&] { restored.Move(removed, {}); }, "Stale move accepted");
-        ExpectFailure([&] { restored.Remove(removed); }, "Stale removal accepted");
+        ExpectThrow<std::out_of_range>([&] { restored.Move(removed, {}); }, "Stale move accepted");
+        ExpectThrow<std::out_of_range>([&] { restored.Remove(removed); }, "Stale removal accepted");
         restored.Step();
         units.Step();
         Check(restored.Position(replacement) == Point{5, 6}, "Stale command affected replacement");
@@ -71,7 +62,7 @@ namespace
         restored.Step();
         Check(view[10].position == Point{124,-124}, "Snapshot aliased live positions");
         units.Step();
-        ExpectFailure([&] { restored.WriteSnapshot({}); }, "Accepted undersized snapshot");
+        ExpectThrow<std::invalid_argument>([&] { restored.WriteSnapshot({}); }, "Accepted undersized snapshot");
         std::ostringstream direct, resumed;
         units.Write(direct);
         restored.Write(resumed);
@@ -88,7 +79,7 @@ namespace
             std::stringstream save;
             pool.Write(save);
             save << row;
-            ExpectFailure([&] { Units::Read(save); }, "Accepted invalid component data");
+            ExpectThrow<std::runtime_error>([&] { Units::Read(save); }, "Accepted invalid component data");
         }
     }
 }

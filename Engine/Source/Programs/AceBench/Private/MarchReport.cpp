@@ -1,6 +1,7 @@
 #include "March.h"
 #include <AceBench/ReplayLab.h>
 #include <Core/BuildInfo.h>
+#include <Core/Diagnostics.h>
 #include <RTSSim/SpatialGrid.h>
 
 #include <algorithm>
@@ -54,11 +55,11 @@ namespace Ace::Bench
 
         void Write(const fs::path& path, const std::string& data)
         {
-            std::ofstream file;
-            file.exceptions(std::ios::badbit | std::ios::failbit);
-            file.open(path);
+            std::ofstream file(path);
             file << data;
             file.close();
+            if (!file)
+                throw std::runtime_error("Could not write March report " + path.string());
         }
 
         struct Summary
@@ -75,6 +76,7 @@ namespace Ace::Bench
                      "total_ms,late_ms,overdue_ms,allocations,bytes,neighbors,hash\n"
                   << std::fixed << std::setprecision(6);
             std::vector<double> times;
+            times.reserve(run.samples.size());
             double commands = 0, movement = 0, grid = 0, queries = 0, deferred = 0, snapshot = 0, validation = 0;
             double maxLate = 0, maxOverdue = 0, maxOrder = 0;
             std::size_t missed = 0;
@@ -101,6 +103,7 @@ namespace Ace::Bench
                 if (s.orders) maxOrder = std::max(maxOrder, s.total);
             }
             Write(csv, trace.str());
+            ACE_ASSERT(!times.empty());
             std::sort(times.begin(), times.end());
             const auto percentile = [&](std::size_t p) { return times[(p * times.size() + 99) / 100 - 1]; };
             const auto n = static_cast<double>(times.size());
@@ -140,6 +143,7 @@ namespace Ace::Bench
         std::ostream& log = o.json ? std::cerr : std::cout;
         log << "March " << layout << " " << o.units << " units, " << pace << " -> " << o.output << std::endl;
         std::vector<std::uint64_t> reference;
+        reference.reserve(o.ticks);
         bool match = true;
         double worstP95 = 0;
         for (std::uint32_t i = 1; i <= o.runs; ++i)
@@ -162,9 +166,13 @@ namespace Ace::Bench
                 << " ms allocations=" << stats.allocations << " missed=" << stats.missed
                 << " final=" << Hex(run.samples.back().hash) << std::endl;
         }
-        json << "\n  ], \"hashes_match\":" << match << ", \"worst_p95_ms\":" << worstP95 << "\n}\n";
+        json << "\n  ], \"hashes_match\":";
+        if (o.runs == 1) json << "null";
+        else json << match;
+        json << ", \"worst_p95_ms\":" << worstP95 << "\n}\n";
         Write(o.output / "summary.json", json.str());
-        log << "Worst p95=" << worstP95 << " ms, hashes " << (match ? "consistent" : "differ") << '\n';
+        log << "Worst p95=" << worstP95 << " ms, hashes "
+            << (o.runs == 1 ? "not compared" : match ? "consistent" : "differ") << '\n';
         if (o.json) std::cout << json.str();
         return match ? 0 : 1;
     }

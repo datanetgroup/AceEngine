@@ -1,4 +1,5 @@
 #include <Simulation/Simulation.h>
+#include <TestSupport/Checks.h>
 
 #include <sstream>
 #include <stdexcept>
@@ -8,25 +9,8 @@ namespace
     using namespace Ace::Sim;
     using namespace std::chrono_literals;
 
-    void Check(bool success, const char* message)
-    {
-        if (!success)
-            throw std::runtime_error(message);
-    }
-
-    template<class Exception>
-    void ExpectThrow(auto operation, const char* message)
-    {
-        try
-        {
-            operation();
-        }
-        catch (const Exception&)
-        {
-            return;
-        }
-        throw std::runtime_error(message);
-    }
+    using Ace::Test::Check;
+    using Ace::Test::ExpectThrow;
 
     void ClockAndStreams()
     {
@@ -86,6 +70,14 @@ namespace
             std::istringstream input(text);
             ExpectThrow<std::runtime_error>([&] { EntityPool::Read(input, 3); }, "Invalid pool accepted");
         }
+
+        std::istringstream finalSlot("1 0 4294967295 0");
+        auto pool = EntityPool::Read(finalSlot, 1);
+        const auto exhausted = pool.Create();
+        Check(exhausted == Entity{0, UINT32_MAX}, "Last generation was lost on restore");
+        ExpectThrow<std::overflow_error>([&] { pool.Destroy(exhausted); }, "Generation wrapped to zero");
+        Check(pool.Index(exhausted) == 0 && pool.Create() == Entity{1, 1},
+              "Failed removal recycled a live slot");
     }
 }
 

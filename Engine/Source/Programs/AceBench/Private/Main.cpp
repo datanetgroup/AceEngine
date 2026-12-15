@@ -1,5 +1,6 @@
 #include <AceBench/ReplayLab.h>
 #include <Core/BuildInfo.h>
+#include <Core/Diagnostics.h>
 #include "March.h"
 
 #include <charconv>
@@ -22,10 +23,14 @@ namespace
 
     std::string ReadFile(const fs::path& path)
     {
+        if (!fs::is_regular_file(path))
+            throw std::runtime_error("Expected an existing input file: " + path.string());
         std::ifstream in(path, std::ios::binary | std::ios::ate);
         const auto size = in.tellg();
-        if (size <= 0 || size > 4 * 1024 * 1024)
-            throw std::runtime_error("Missing, empty or oversized file: " + path.string());
+        if (size < 0)
+            throw std::runtime_error("Could not open or measure " + path.string());
+        if (size == 0 || size > 4 * 1024 * 1024)
+            throw std::runtime_error("Expected 1 byte to 4 MiB: " + path.string());
         std::string data(static_cast<std::size_t>(size), '\0');
         if (!in.seekg(0).read(data.data(), size))
             throw std::runtime_error("Could not read " + path.string());
@@ -41,10 +46,20 @@ namespace
         return data;
     }
 
-    void WriteFile(const fs::path& path, const std::string& data)
+    void CheckOutput(const fs::path& path)
     {
+        if (!path.has_filename() || (fs::exists(path) && !fs::is_regular_file(path)))
+            throw std::invalid_argument("Expected an output file: " + path.string());
         if (path.has_parent_path())
             fs::create_directories(path.parent_path());
+        // Append mode checks write access without truncation. Creating any new
+        // files also lets equivalent() catch case aliases before writing data.
+        if (!std::ofstream(path, std::ios::binary | std::ios::app))
+            throw std::runtime_error("Could not open for writing: " + path.string());
+    }
+
+    void WriteFile(const fs::path& path, const std::string& data)
+    {
         std::ofstream out(path, std::ios::binary);
         out << data;
         out.close();
@@ -99,22 +114,22 @@ namespace
         const fs::path save = args["--save"];
         if (!save.empty() && replay.empty())
             throw std::invalid_argument("--save requires --record");
-        const auto checkOutputs = [&] {
-            if (!save.empty() && (save == replay ||
-                (fs::exists(save) && fs::exists(replay) && fs::equivalent(save, replay))))
+        if (!save.empty() && save == replay)
+            throw std::invalid_argument("Use different paths for --save and --record");
+        if (!replay.empty())
+            CheckOutput(replay);
+        if (!save.empty())
+        {
+            CheckOutput(save);
+            if (fs::equivalent(save, replay))
                 throw std::invalid_argument("Use different paths for --save and --record");
-        };
-        checkOutputs();
+        }
         const auto scenario = ReplayLab(seed);
         auto result = Run(scenario);
         if (!replay.empty())
             WriteFile(replay, EncodeReplay(scenario, result.hashes));
         if (!save.empty())
-        {
-            // A new path can only be checked for case aliases once the file exists.
-            checkOutputs();
             WriteFile(save, EncodeSave(seed, result.halfway));
-        }
         return result;
     }
 }
@@ -143,7 +158,7 @@ int main(int argc, char** argv)
     }
     catch (const std::exception& error)
     {
-        std::cerr << "AceBench: " << error.what() << '\n';
+        Ace::Log(Ace::LogLevel::Error, "AceBench", error.what());
         return 1;
     }
 }

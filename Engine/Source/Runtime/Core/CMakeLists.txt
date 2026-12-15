@@ -1,11 +1,10 @@
-add_library(AceCore STATIC
+ace_add_module(Core SOURCES
     Public/Core/BuildInfo.h
+    Public/Core/Diagnostics.h
     Private/BuildInfo.cpp
+    Private/Diagnostics.cpp
 )
-add_library(Ace::Core ALIAS AceCore)
 
-target_include_directories(AceCore PUBLIC Public)
-target_compile_features(AceCore PUBLIC cxx_std_20)
 target_compile_definitions(AceCore PRIVATE
     ACE_VERSION="${PROJECT_VERSION}"
     ACE_CONFIG="$<CONFIG>"

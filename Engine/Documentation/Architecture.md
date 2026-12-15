@@ -84,6 +84,8 @@ AceEngine/
 
 ### Build and dependency rules
 
+Use the [engineering standards](EngineeringStandards.md) for module declarations, testing and lifetime conventions. The current targets use [AceTargets.cmake](../Build/AceTargets.cmake). Each runtime module compiles its own tests as a separate consumer of its public interface. AceTests combines those objects with program-level integration checks.
+
 Each C++ module has a `CMakeLists.txt`, a `Public/<ModuleName>/` include tree, `Private/` implementation files and optional `Tests/`. For example, `Simulation/Public/Simulation/World.h` is included as `<Simulation/World.h>`. Expose dependencies through CMake `PUBLIC` only when consumers need them. Keep third-party headers behind private implementations where practical.
 
 Start with static targets such as `Ace::Core` and `Ace::Simulation`. A plugin initially means a set of opt-in modules linked at build time. Its descriptor records version, dependencies and runtime/editor roles. Validate missing dependencies and cycles at configure time. Dynamic loading and live code reload can wait.

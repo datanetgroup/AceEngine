@@ -1,4 +1,5 @@
 #include <RTSSim/Match.h>
+#include <TestSupport/Checks.h>
 
 #include <stdexcept>
 
@@ -6,27 +7,49 @@ namespace
 {
     using namespace Ace::RTS;
 
-    void Check(bool ok, const char* message)
-    {
-        if (!ok)
-            throw std::runtime_error(message);
-    }
+    using Ace::Test::Check;
+    using Ace::Test::ExpectThrow;
 
     void Reject(Match& match, Command command)
     {
         const auto before = match.Snapshot();
-        try { match.Submit(command); }
-        catch (const std::invalid_argument&)
+        ExpectThrow<std::invalid_argument>([&] { match.Submit(command); }, "Invalid command was queued");
+        Check(match.Snapshot() == before, "Rejected command changed match state");
+    }
+
+    void TestSnapshotValidation()
+    {
+        Match match(42);
+        match.Submit({1, 2, 1, Action::Spawn});
+        const auto snapshot = match.Snapshot();
+        Check(Match::Restore(snapshot).Snapshot() == snapshot, "Pending command changed on restore");
+        for (auto damaged : {snapshot.substr(0, snapshot.size() - 1), snapshot + "extra",
+                             snapshot.substr(0, snapshot.find("spawn")) + "jump 0 0 0 0\n",
+                             snapshot.substr(0, snapshot.find("spawn")) + "spawn 0 0 0 1000001\n"})
         {
-            Check(match.Snapshot() == before, "Rejected command changed match state");
-            return;
+            ExpectThrow([&] { (void)Match::Restore(damaged); }, "Malformed snapshot accepted");
         }
-        throw std::runtime_error("Invalid command was queued");
+    }
+
+    void TestExhaustedGeneration()
+    {
+        auto match = Match::Restore("AceMatch 1\n0 0 10 20\n1 1 4294967295 0\n1 100 0 0 0 0 0 0\n0\n");
+        const Ace::Sim::Entity last{0, UINT32_MAX};
+        match.Submit({1, 1, 1, Action::Remove, last});
+        match.Submit({1, 1, 2, Action::Move, last, {100, 0}});
+        match.Submit({2, 1, 3, Action::Stop, last});
+        const auto rejected = match.Step();
+        Check(rejected.size() == 1 && rejected[0].reason == "Entity generation exhausted",
+              "Exhaustion did not reject exactly one removal");
+        Check(match.Step().empty() && match.Army().Position(last) == Point{25, 0},
+              "Exhaustion blocked later commands or changed entity identity");
     }
 }
 
 void RunMatchTests()
 {
+    TestSnapshotValidation();
+    TestExhaustedGeneration();
     Match match(42);
     const Ace::Sim::Entity first{0, 1};
     match.Submit({2, 1, 4, Action::Stop, first});

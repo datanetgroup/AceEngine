@@ -1,7 +1,9 @@
 #include <RTSSim/SpatialGrid.h>
+#include <TestSupport/Checks.h>
 
 #include <array>
 #include <stdexcept>
+#include <utility>
 
 namespace
 {
@@ -12,6 +14,8 @@ namespace
         grid.Rebuild(points);
         if (grid.Size() != points.size())
             throw std::runtime_error("Incorrect spatial grid size after rebuild");
+        std::vector<std::uint32_t> neighbors(points.size(), 999);
+        grid.CountAllNearby(neighbors);
         for (std::size_t row = 0; row < points.size(); ++row)
         {
             std::uint32_t expected = 0;
@@ -23,17 +27,34 @@ namespace
                 const std::int64_t dz = points[other].z - points[row].z;
                 expected += dx * dx + dz * dz <= 200 * 200;
             }
-            if (grid.CountNearby(row) != expected)
+            if (grid.CountNearby(row) != expected || neighbors[row] != expected)
                 throw std::runtime_error("Spatial grid disagrees with brute-force distance test");
         }
     }
 
-    template<class Error>
-    void ExpectFailure(auto action)
+    using Ace::Test::ExpectThrow;
+
+    void TestSnapshotOwnership(SpatialGrid& grid)
     {
-        try { action(); }
-        catch (const Error&) { return; }
-        throw std::runtime_error("Spatial grid accepted invalid input");
+        {
+            Point source[]{{0, 0}, {100, 0}, {300, 0}};
+            grid.Rebuild(source);
+            source[1] = {5000, 5000};
+            if (grid.CountNearby(0) != 1)
+                throw std::runtime_error("Grid changed when the source positions changed");
+        }
+
+        auto copy = grid;
+        grid.Rebuild({});
+        auto moved = std::move(copy);
+        const Point outside[]{{0, -200001}};
+        ExpectThrow<std::out_of_range>([&] { moved.Rebuild(outside); }, "Accepted off-map position");
+        std::array<std::uint32_t, 3> counts{};
+        ExpectThrow<std::invalid_argument>([&] { moved.CountAllNearby(std::span(counts).first(2)); },
+                                           "Accepted undersized count buffer");
+        moved.CountAllNearby(counts);
+        if (counts != std::array<std::uint32_t, 3>{1, 2, 1} || moved.CountNearby(1) != 2)
+            throw std::runtime_error("Copied grid lost its snapshot after a failed rebuild");
     }
 }
 
@@ -58,10 +79,9 @@ void RunSpatialGridTests()
     CompareToBruteForce(grid, cloud);
     CompareToBruteForce(grid, std::span(cloud).first(1));
     CompareToBruteForce(grid, {});
-    ExpectFailure<std::out_of_range>([&] { (void)grid.CountNearby(0); });
-    const Point outside[]{{0, -200001}};
-    ExpectFailure<std::out_of_range>([&] { grid.Rebuild(outside); });
+    ExpectThrow<std::out_of_range>([&] { (void)grid.CountNearby(0); }, "Accepted unknown row");
+    TestSnapshotOwnership(grid);
     const std::array<Point, 513> overflow{};
-    ExpectFailure<std::length_error>([&] { grid.Rebuild(overflow); });
+    ExpectThrow<std::length_error>([&] { grid.Rebuild(overflow); }, "Accepted oversize rebuild");
     CompareToBruteForce(grid, edges);
 }

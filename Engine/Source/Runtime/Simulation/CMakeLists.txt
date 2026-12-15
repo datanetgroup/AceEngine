@@ -1,8 +1,5 @@
-add_library(AceSimulation STATIC
-    Public/Simulation/Simulation.h
-    Private/Simulation.cpp
+ace_add_module(Simulation
+    SOURCES Public/Simulation/Simulation.h Private/Simulation.cpp
+    PRIVATE_DEPS Ace::Core
+    TESTS Tests/SimulationTests.cpp
 )
-add_library(Ace::Simulation ALIAS AceSimulation)
-
-target_include_directories(AceSimulation PUBLIC Public)
-target_link_libraries(AceSimulation PUBLIC Ace::Core)

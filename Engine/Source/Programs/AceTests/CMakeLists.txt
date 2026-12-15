@@ -1,17 +1,12 @@
-ace_add_program(AceTests
-    Private/Main.cpp
-    Private/ReplayTests.cpp
-    ../../Runtime/Simulation/Tests/SimulationTests.cpp
-    ../../../Plugins/Runtime/RTS/Source/RTSSim/Tests/UnitsTests.cpp
-    ../../../Plugins/Runtime/RTS/Source/RTSSim/Tests/MatchTests.cpp
-    ../../../Plugins/Runtime/RTS/Source/RTSSim/Tests/SpatialGridTests.cpp
-)
-target_link_libraries(AceTests PRIVATE AceBenchScenarios)
+ace_add_program(AceTests Private/Main.cpp Private/ReplayTests.cpp)
+target_link_libraries(AceTests PRIVATE AceTestSupport AceSimulationTests AceRTSSimTests Ace::BenchScenarios)
 add_dependencies(AceTests AceBench)
 
 foreach(suite IN ITEMS Core.BuildIdentifier Simulation.Basics RTSSim.Units RTSSim.Commands RTSSim.SpatialGrid ReplayLab.Determinism)
     add_test(NAME ${suite} COMMAND AceTests ${suite})
 endforeach()
+add_test(NAME March.RegressionCheck COMMAND "${CMAKE_COMMAND}"
+    "-DROOT=${PROJECT_SOURCE_DIR}" -P "${CMAKE_CURRENT_SOURCE_DIR}/Private/PerformanceCheck.cmake")
 add_test(NAME March.Files COMMAND "${CMAKE_COMMAND}"
     "-DBENCH=$<TARGET_FILE:AceBench>" -P "${CMAKE_CURRENT_SOURCE_DIR}/Private/March.cmake")
 add_test(NAME ReplayLab.Files COMMAND "${CMAKE_COMMAND}"

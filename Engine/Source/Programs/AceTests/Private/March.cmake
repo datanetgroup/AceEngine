@@ -48,8 +48,9 @@ execute_process(COMMAND "${BENCH}" --scenario March --units 1001 --ticks 2 --war
     --runs 1 --pace fast --layout crowd --report json --output "${output}/crowd"
     OUTPUT_VARIABLE crowd COMMAND_ERROR_IS_FATAL ANY)
 string(JSON size GET "${crowd}" snapshot_bytes)
+string(JSON comparison TYPE "${crowd}" hashes_match)
 file(STRINGS "${output}/crowd/run-1.csv" initial REGEX "^1,1001,0,")
-if(NOT size EQUAL 24024 OR NOT initial)
+if(NOT size EQUAL 24024 OR NOT initial OR NOT comparison STREQUAL "NULL")
     message(FATAL_ERROR "Incorrect initial group expansion or snapshot size")
 endif()
 
@@ -60,7 +61,7 @@ function(reject option value)
     list(INSERT options ${index} "${value}")
     execute_process(COMMAND "${BENCH}" ${options} --output "${output}-invalid"
         RESULT_VARIABLE status ERROR_VARIABLE error)
-    if(NOT status STREQUAL "1" OR error STREQUAL "")
+    if(NOT status STREQUAL "1" OR NOT error MATCHES "error. AceBench: ")
         message(FATAL_ERROR "Expected a diagnostic for ${option} ${value}, got ${status}")
     endif()
 endfunction()

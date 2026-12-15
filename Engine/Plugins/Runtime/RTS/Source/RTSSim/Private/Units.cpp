@@ -124,6 +124,11 @@ namespace Ace::RTS
         Units units;
         units.entities = Sim::EntityPool::Read(in, MaxUnits);
         const auto count = units.Dense().size();
+        units.positions.reserve(count);
+        units.velocities.reserve(count);
+        units.destinations.reserve(count);
+        units.owners.reserve(count);
+        units.health.reserve(count);
         for (std::size_t i = 0; i < count; ++i)
         {
             std::int32_t owner, hp;

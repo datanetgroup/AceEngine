@@ -15,7 +15,8 @@ Work in milestone order unless a dependency below allows earlier work. Check a b
 | M0 · Workspace | Starter | Build, test and launch a console program |
 | M1 · Simulation | M0 | Replay a 100-unit exercise exactly |
 | M2 · First scale proof | M1 | March 50,000 active units and measure 75,000 |
-| M3 · Movement | M2 | Navigate obstacles and changing routes |
+| M2.5 · Foundation review | M2 | Reproduce M2, catch regressions and establish module conventions |
+| M3 · Movement | M2.5 | Navigate obstacles and changing routes |
 | M4 · Interactive client | M1, integrate M3 | Select and command units on a visible map |
 | M5 · Content | M4, pack audit from M0 | Import, reimport and cook a Synty scene |
 | M6 · Army rendering | M2, M5 | Zoom from animated units to the whole army |
@@ -70,6 +71,18 @@ Completed on 2026-12-14. See the [March workload](March.md) and [measured baseli
 - [x] Record a baseline. If needed, partition independent work into fixed ranges, merge in a stable order and compare hashes against the single-thread path.
 
 **Exit** — March passes the 50,000 target on the recorded PC and the 75,000 report identifies headroom or the limiting stage. If 50,000 misses, optimize the measured bottleneck and repeat before expanding scope.
+
+## M2.5 — Stabilize the foundation
+
+Completed on 2026-12-15. See the [foundation review](FoundationReview.md), [engineering standards](EngineeringStandards.md) and [measured comparison](Benchmarks/March-20261215.md).
+
+- [x] Audit runtime ownership, dense data, snapshot validity and failed command handling. Test the failure paths.
+- [x] Review module boundaries and remove repeated CMake and test setup.
+- [x] Establish conventions for diagnostics, assertions, naming, headers, memory, tests and documentation.
+- [x] Measure spatial query alternatives against the original grid. Preserve all M2 outputs.
+- [x] Add automated baseline comparison and rerun the Release matrix on the reference PC.
+
+**Exit** — Pass Debug and Release tests, preserve the replay checkpoint hashes and verify the paced 50,000-unit target. Explain differences from M2 before proceeding to navigation.
 
 ## M3 — Make army orders usable
 

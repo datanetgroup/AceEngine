@@ -1,4 +1,5 @@
 #include <Core/BuildInfo.h>
+#include <Core/Diagnostics.h>
 
 #include <iostream>
 #include <stdexcept>
@@ -39,13 +40,13 @@ int main(int argc, char** argv)
         }
         catch (const std::exception& error)
         {
-            std::cerr << suite.name << ": " << error.what() << '\n';
+            Ace::Log(Ace::LogLevel::Error, suite.name, error.what());
             return 1;
         }
     }
     if (!ran)
     {
-        std::cerr << "Expected zero arguments or a single test suite name\n";
+        Ace::Log(Ace::LogLevel::Error, "AceTests", "Expected zero arguments or a single test suite name");
         return 1;
     }
     return 0;

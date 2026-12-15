@@ -1,0 +1,58 @@
+# Stage MinGW runtimes once per build so the tools also work outside CLion.
+if(MINGW)
+    get_filename_component(compiler_bin "${CMAKE_CXX_COMPILER}" DIRECTORY)
+    set(runtime_dlls "")
+    foreach(dll IN ITEMS libgcc_s_seh-1.dll libstdc++-6.dll libwinpthread-1.dll)
+        if(EXISTS "${compiler_bin}/${dll}")
+            list(APPEND runtime_dlls "${compiler_bin}/${dll}")
+        endif()
+    endforeach()
+    if(runtime_dlls)
+        if(NOT CMAKE_RUNTIME_OUTPUT_DIRECTORY)
+            set(CMAKE_RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin")
+        endif()
+        add_custom_target(AceRuntimeFiles
+            COMMAND "${CMAKE_COMMAND}" -E make_directory "${CMAKE_RUNTIME_OUTPUT_DIRECTORY}"
+            COMMAND "${CMAKE_COMMAND}" -E copy_if_different ${runtime_dlls} "${CMAKE_RUNTIME_OUTPUT_DIRECTORY}"
+            VERBATIM
+        )
+    endif()
+endif()
+
+function(ace_target_defaults target)
+    target_compile_features(${target} PUBLIC cxx_std_20)
+    if(MSVC)
+        target_compile_options(${target} PRIVATE /W4 /permissive-)
+    elseif(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
+        target_compile_options(${target} PRIVATE -Wall -Wextra -Wpedantic -Wshadow -Wconversion)
+    endif()
+endfunction()
+
+function(ace_add_module name)
+    cmake_parse_arguments(MODULE "" "" "SOURCES;PUBLIC_DEPS;PRIVATE_DEPS;TESTS" ${ARGN})
+    if(MODULE_UNPARSED_ARGUMENTS OR NOT MODULE_SOURCES)
+        message(FATAL_ERROR "Invalid module declaration for ${name}: ${MODULE_UNPARSED_ARGUMENTS}")
+    endif()
+    set(target Ace${name})
+    add_library(${target} STATIC ${MODULE_SOURCES})
+    add_library(Ace::${name} ALIAS ${target})
+    ace_target_defaults(${target})
+    target_include_directories(${target} PUBLIC Public)
+    target_link_libraries(${target} PUBLIC ${MODULE_PUBLIC_DEPS} PRIVATE ${MODULE_PRIVATE_DEPS})
+
+    # Test translation units see exactly the API exposed to other consumers.
+    if(BUILD_TESTING AND MODULE_TESTS)
+        add_library(${target}Tests OBJECT ${MODULE_TESTS})
+        ace_target_defaults(${target}Tests)
+        target_link_libraries(${target}Tests PRIVATE ${target} AceTestSupport)
+    endif()
+endfunction()
+
+function(ace_add_program target)
+    add_executable(${target} ${ARGN})
+    ace_target_defaults(${target})
+    target_link_libraries(${target} PRIVATE Ace::Core)
+    if(TARGET AceRuntimeFiles)
+        add_dependencies(${target} AceRuntimeFiles)
+    endif()
+endfunction()

@@ -1,6 +1,6 @@
 # Building Ace Engine on Windows
 
-[Overview](../../README.md) · [Roadmap](Roadmap.md) · [Module layout](Architecture.md)
+[Overview](../../README.md) · [Roadmap](Roadmap.md) · [Module layout](Architecture.md) · [Engineering standards](EngineeringStandards.md)
 
 Use CMake 4.1 or later with its matching CTest, Ninja and a C++20 compiler. The tested toolchain is 64-bit MinGW GCC 15.2.0 bundled with CLion. There are no third-party downloads, graphics SDKs or commercial assets required for M0.
 
@@ -40,6 +40,17 @@ cmake -P Engine/Build/CheckBuild.cmake
 ```
 
 The [check script](../Build/CheckBuild.cmake) refreshes both preset caches, cleans the build targets before rebuilding, runs CTest with missing tests treated as an error and launches AceBench directly. It stops on the first failed command. Close running copies of these executables before rebuilding.
+
+## Review a module change
+
+The [target helpers](../Build/AceTargets.cmake) set warnings locally for engine code. Pass `-DCMAKE_COMPILE_WARNING_AS_ERROR=ON` at configure time to make warnings fail that build. Check the standalone programs in a separate build directory after changing test dependencies.
+
+```powershell
+cmake -S . -B Engine/Intermediate/Build/no-tests -G Ninja -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=OFF
+cmake --build Engine/Intermediate/Build/no-tests
+```
+
+The [March comparison](March.md) takes longer than the ordinary test suite. CTest exercises the comparison logic with synthetic regressions and short workloads. Run the full matrix separately for performance-sensitive changes.
 
 ## M0 verification
 
