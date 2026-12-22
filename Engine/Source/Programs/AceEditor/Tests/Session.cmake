@@ -1,0 +1,7 @@
+cmake_minimum_required(VERSION 4.1)
+string(RANDOM LENGTH 16 id)
+set(dir "${CMAKE_CURRENT_BINARY_DIR}/Saved/Editor test ${id}")
+execute_process(COMMAND "${EDITOR}" --check-editor "${dir}" COMMAND_ERROR_IS_FATAL ANY)
+if(LAUNCHER)
+    execute_process(COMMAND "${LAUNCHER}" --scene "${dir}/Standalone.acescene" --check-graph COMMAND_ERROR_IS_FATAL ANY)
+endif()

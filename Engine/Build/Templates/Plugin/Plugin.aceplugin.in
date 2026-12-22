@@ -1,0 +1,12 @@
+{
+    "schema": 1,
+    "name": "@NAME@",
+    "engine": "@ENGINE@",
+    "version": "1.0",
+    "dependencies": [],
+    "modules": ["@NAME@", "@NAME@Editor"],
+    "clientModules": ["@NAME@"],
+    "editorModules": ["@NAME@Editor"],
+    "resources": ["Resources/Signal.acecatalog"],
+    "programs": []
+}

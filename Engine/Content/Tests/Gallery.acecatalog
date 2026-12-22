@@ -1,0 +1,15 @@
+{
+  "schema": 1,
+  "assets": [
+    {"id":501, "kind":"model", "source":"MeterCube.gltf", "scale":1, "slots":{"Neutral":11}},
+    {"id":502, "kind":"model", "source":"BlockCharacter.gltf", "scale":1, "slots":{"Teal":12,"Slate":13,"Amber":14}},
+    {"id":503, "kind":"model", "source":"Signal.gltf", "scale":1, "slots":{"SignalInk":15}, "textures":{"Signal.png":504}},
+    {"id":504, "kind":"texture", "source":"Signal.png", "encoding":"srgb"},
+    {"id":505, "kind":"texture", "source":"SignalAlternate.png", "encoding":"srgb"}
+  ],
+  "placements": [
+    {"id":1001, "model":501, "position":[-1.42,0.5,0], "footprintCm":[100,100]},
+    {"id":1002, "model":502, "position":[0,0,0], "rotation":[0,3.14159265,0]},
+    {"id":1003, "model":503, "position":[1.45,0.28,0]}
+  ]
+}

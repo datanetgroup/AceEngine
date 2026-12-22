@@ -1,0 +1,91 @@
+cmake_minimum_required(VERSION 4.1)
+string(RANDOM LENGTH 16 id)
+set(root "${CMAKE_CURRENT_BINARY_DIR}/Saved/AceBuild-${id}")
+set(game "${root}/Games/Mini")
+set(command "${TOOL}" list --root "${root}" --project Mini --no-tests --platform Windows)
+
+function(expect diagnostic)
+    execute_process(COMMAND ${command} RESULT_VARIABLE status OUTPUT_VARIABLE out ERROR_VARIABLE err)
+    if(diagnostic STREQUAL "OK")
+        if(NOT status EQUAL 0 OR NOT out MATCHES "AceLauncher .Client. Core Projects Foundation Detail Mini")
+            message(FATAL_ERROR "Unexpected resolution ${status} ${out} ${err}")
+        endif()
+    else()
+        string(FIND "${err}" "${diagnostic}" offset)
+        if(status EQUAL 0 OR offset EQUAL -1)
+            message(FATAL_ERROR "Expected '${diagnostic}', received ${status} ${out} ${err}")
+        endif()
+    endif()
+endfunction()
+
+function(project_file engine plugins)
+    file(WRITE "${game}/Mini.aceproject" "{
+        \"schema\":1,\"name\":\"Mini\",\"engine\":\"${engine}\",\"plugins\":[${plugins}],
+        \"modules\":[\"Mini\"],\"contentRoots\":[\"Content\"],\"startupMap\":\"Room.acemap\"}")
+endfunction()
+
+function(module name role private)
+    if(name STREQUAL "Mini")
+        set(dir "${game}/Source/Mini")
+        set(startup ",\"startup\":\"automatic\"")
+    else()
+        set(dir "${root}/Engine/Source/Runtime/${name}")
+        set(startup "")
+    endif()
+    file(WRITE "${dir}/Private/Body.cpp" "// source\n")
+    file(WRITE "${dir}/Public/${name}/Api.h" "// API\n")
+    file(WRITE "${dir}/${name}.acemodule" "{
+        \"schema\":1,\"name\":\"${name}\",\"role\":\"${role}\",\"targets\":[\"Client\"],
+        \"public\":[],\"private\":[${private}],\"system\":[],
+        \"sources\":[\"Private/Body.cpp\",\"Public/${name}/Api.h\"]${startup}}")
+endfunction()
+
+function(plugin name dependency)
+    file(WRITE "${game}/Plugins/${name}/${name}.aceplugin" "{
+        \"schema\":1,\"name\":\"${name}\",\"version\":\"1.0\",\"engine\":\"0.4\",
+        \"dependencies\":[${dependency}],\"modules\":[],\"programs\":[]}")
+endfunction()
+
+file(WRITE "${root}/Engine/Build/Version.txt" "0.4.0")
+set(program "${root}/Engine/Source/Programs/AceLauncher")
+file(WRITE "${program}/Private/Main.cpp" "// entry\n")
+file(WRITE "${program}/AceLauncher.acetarget" [=[{
+    "schema":1,"name":"AceLauncher","role":"Program","kind":"Client","platforms":["Windows"],
+    "configurations":["Debug"],"roots":["Core","Projects"],"sources":["Private/Main.cpp"],"local":[]}
+]=])
+
+module(Core Runtime "")
+module(Projects Runtime "")
+module(Mini Runtime "\"Detail\",\"Projects\"")
+module(Detail Runtime "\"Foundation\"")
+project_file("0.4" "")
+expect("AceLauncher -> Mini -> Detail -> Foundation -> Missing module")
+module(Foundation Runtime "\"Detail\"")
+expect("Mini -> Detail -> Foundation -> Detail -> Module dependency cycle")
+module(Foundation Editor "")
+expect("Mini -> Detail -> Foundation -> Runtime cannot depend on Editor")
+module(Foundation Developer "")
+expect("Mini -> Detail -> Foundation -> Runtime cannot depend on Developer")
+module(Foundation Runtime "")
+expect("OK")
+
+set(header "${game}/Source/Mini/Public/Mini/Api.h")
+file(WRITE "${header}" "#include <Detail/Api.h>\n")
+expect("Mini -> Detail -> Private dependency exposed by public header")
+file(WRITE "${header}" "# include \"../../../Detail/Private/Secret.h\"\n")
+expect("Mini -> ../../../Detail/Private/Secret.h -> Private header")
+file(WRITE "${header}" "// API\n")
+project_file("0.5" "")
+expect("Incompatible engine 0.5")
+project_file("0.4" "\"Tools\"")
+expect("Mini -> Tools -> Missing plugin")
+plugin(Tools "\"Utils@1.2\"")
+plugin(Utils "\"Tools\"")
+expect("Tools -> Utils@1.2 -> Tools -> Plugin dependency cycle")
+plugin(Utils "")
+expect("Tools -> Utils@1.2 -> Incompatible plugin version")
+plugin(Tools "\"Utils@1.0\"")
+expect("OK")
+file(WRITE "${header}" "// done\n")
+file(WRITE "${game}/Mini.aceproject" "{\"schema\":2}")
+expect("Unsupported schema")

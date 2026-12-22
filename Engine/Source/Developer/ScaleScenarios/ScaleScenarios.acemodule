@@ -1,0 +1,10 @@
+{
+    "schema": 1,
+    "name": "ScaleScenarios",
+    "role": "Developer",
+    "targets": ["Client", "Headless", "Tests"],
+    "public": ["RTSSim"],
+    "private": [],
+    "system": [],
+    "sources": ["Public/ScaleScenarios/March.h"]
+}

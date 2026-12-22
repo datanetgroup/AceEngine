@@ -1,0 +1,17 @@
+{
+    "schema": 1,
+    "name": "SandboxRTS",
+    "role": "Runtime",
+    "targets": ["Client"],
+    "public": ["RTSSim", "Projects", "RTSWorld"],
+    "private": ["Core"],
+    "system": [],
+    "sources": [
+        "Public/SandboxRTS/Session.h",
+        "Public/SandboxRTS/Project.h",
+        "Private/Session.cpp",
+        "Private/Project.cpp"
+    ],
+    "tests": ["Tests/SandboxTests.cpp"],
+    "suites": ["Sandbox.Session=RunSandboxTests"]
+}

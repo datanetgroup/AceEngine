@@ -1,0 +1,12 @@
+{
+    "schema": 1,
+    "name": "Viewport",
+    "role": "Runtime",
+    "targets": ["Client", "Editor"],
+    "public": ["Application", "Renderer"],
+    "private": [],
+    "system": [],
+    "sources": ["Public/Viewport/Viewport.h", "Private/Viewport.cpp"],
+    "tests": ["Tests/ViewportTests.cpp"],
+    "suites": ["Viewport.Input=RunViewportTests"]
+}

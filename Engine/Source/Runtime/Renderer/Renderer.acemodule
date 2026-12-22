@@ -1,0 +1,21 @@
+{
+    "schema": 1,
+    "name": "Renderer",
+    "role": "Runtime",
+    "targets": ["Client", "Editor"],
+    "public": ["World", "RHI", "Assets"],
+    "private": [],
+    "system": [],
+    "sources": [
+        "Public/Renderer/View.h",
+        "Public/Renderer/Renderer.h",
+        "Public/Renderer/Gizmo.h",
+        "Private/View.cpp",
+        "Private/Renderer.cpp",
+        "Private/Mesh.cpp",
+        "Private/Package.cpp",
+        "Private/Gizmo.cpp"
+    ],
+    "tests": ["Tests/RendererTests.cpp"],
+    "suites": ["Renderer.Views=RunRendererTests"]
+}

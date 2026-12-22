@@ -1,0 +1,10 @@
+AceMap 1
+ground 120 84
+camera 0 0 120 84
+# Obstacles and markers use one-meter cells. Coordinates increase east and south.
+blocker 58 20 4 44
+blocker 47 37 11 4
+blocker 62 43 11 4
+spawn 1 17 37 10 10
+spawn 2 94 13 6 6
+end

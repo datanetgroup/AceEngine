@@ -1,0 +1,11 @@
+{
+    "schema": 1,
+    "name": "AceEditor",
+    "role": "Program",
+    "kind": "Editor",
+    "platforms": ["Windows"],
+    "configurations": ["Debug", "Release"],
+    "roots": ["LevelEditor", "EditorUI", "Core"],
+    "local": [],
+    "sources": ["Private/Main.cpp"]
+}

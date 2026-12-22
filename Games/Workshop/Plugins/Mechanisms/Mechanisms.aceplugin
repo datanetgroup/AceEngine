@@ -1,0 +1,10 @@
+{
+    "schema": 1,
+    "name": "Mechanisms",
+    "engine": "0.4",
+    "version": "1.0",
+    "dependencies": [],
+    "modules": ["Mechanisms"],
+    "resources": ["Resources/Controls.txt"],
+    "programs": []
+}

@@ -1,0 +1,10 @@
+{
+    "schema": 1,
+    "name": "ScenePlugins",
+    "role": "Runtime",
+    "targets": ["Client", "Editor"],
+    "public": ["Renderer", "GraphRuntime"],
+    "private": [],
+    "system": [],
+    "sources": ["Public/ScenePlugins/Bindings.h"]
+}

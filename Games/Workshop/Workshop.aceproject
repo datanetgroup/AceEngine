@@ -1,0 +1,12 @@
+{
+    "schema": 1,
+    "name": "Workshop",
+    "engine": "0.4",
+    "plugins": ["Mechanisms"],
+    "modules": ["Workshop"],
+    "editorModules": ["WorkshopTools"],
+    "cook": "Scene",
+    "catalog": "Engine/Content/Tests/Gallery.acecatalog",
+    "contentRoots": ["Content"],
+    "startupMap": "Maps/Studio.acemap"
+}

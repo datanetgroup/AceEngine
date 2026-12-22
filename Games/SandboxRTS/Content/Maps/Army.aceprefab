@@ -1,0 +1,6 @@
+AcePrefab 1 8002 1 1
+part 1 0 Simulation identity object 5101 3
+value 2 int "25000"
+value 3 int "250"
+value 4 int "150"
+end

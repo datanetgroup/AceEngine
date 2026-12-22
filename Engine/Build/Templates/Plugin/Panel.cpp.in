@@ -1,0 +1,75 @@
+#include <@NAME@/Signal.h>
+#include <LevelEditor/Project.h>
+
+#include <algorithm>
+#include <fstream>
+#include <sstream>
+
+namespace Ace::Edit
+{
+    namespace
+    {
+        constexpr Id model = @ID@;
+        constexpr Id prefab = model + 2;
+
+        void DefineSignal(Scene::Map& map, const fs::path& game, const Reflect::Registry& types)
+        {
+            using Scene::Transform;
+            using Scene::Group;
+            Scene::Prefab signal{prefab, 1, {
+                {1, 0, Group::Simulation, {}, types.Create(@ID@)},
+                {2, 0, Group::Presentation, Transform::Local({0, .13f, 0}, {}, {1.8f, .26f, 1.15f}),
+                    Scene::Mesh{Render::Box, 0x182b36}},
+                {3, 0, Group::Presentation, Transform::Local({0, .3f, 0}, {}, {1.65f, .08f, 1.f}),
+                    Scene::Mesh{Render::Box, 0xf2a255}},
+                {4, 0, Group::Presentation, Transform::Local({0, 1.12f, -.04f}, {}, {1.54f, 1.6f, .19f}),
+                    Scene::Mesh{Render::Box, 0x1e3548}},
+                {5, 0, Group::Presentation, Transform::Local({0, 1.96f, 0}, {}, {1.6f, .12f, .31f}),
+                    Scene::Mesh{Render::Box, 0xf2a255}},
+                {6, 0, Group::Presentation, Transform::Local({0, .53f, .07f}), Scene::Mesh{model, 0xffffff}}
+            }};
+            if (!map.library.emplace(prefab, std::move(signal)).second)
+                throw std::runtime_error("Signal prefab ID collision in @NAME@");
+            map.prefabNames.emplace(prefab, "@NAME@ beacon");
+
+            const auto path = game / "Plugins/@NAME@/Resources/Signal.acegraph";
+            std::ifstream input(path);
+            if (!input)
+                throw std::runtime_error("Missing visual script " + path.string());
+            std::ostringstream data;
+            data << input.rdbuf();
+            map.scripts.emplace(prefab, Graph::Source::Decode(data.str()).Encode());
+        }
+    }
+
+    void Bind@NAME@Editor(Project& project)
+    {
+        project.registerTypes = [base = project.registerTypes](Reflect::Registry& types) {
+            base(types);
+            Reflect::Register@NAME@(types);
+        };
+        project.initial = [base = project.initial](const fs::path& game, const Reflect::Registry& types) {
+            auto map = base(game, types);
+            DefineSignal(map, game, types);
+            map.level.placements.push_back({prefab, 0, 0, prefab, 1, {}, {}});
+            map.actorNames.emplace(prefab, "@NAME@ signal");
+            return map;
+        };
+        project.actors.push_back({prefab, "@NAME@ beacon", DefineSignal});
+        const auto count = [](const Document& doc) {
+            return std::ranges::count(doc.Map().level.placements, prefab, &Scene::Placement::prefab);
+        };
+        project.panels.push_back({"@NAME@ signals", "Place signal",
+            [count](const Document& doc) {
+                return std::to_string(count(doc)) + " placed     /     Select a signal, press F5 and use Space to switch it.";
+            },
+            [count](Document& doc, const fs::path& game, const Reflect::Registry& types) {
+                Scene::Map source;
+                if (!doc.Map().library.contains(prefab))
+                    DefineSignal(source, game, types);
+                const auto n = count(doc);
+                const auto offset = float((n + 1) / 2) * (n % 2 ? 2.f : -2.f);
+                doc.Place(prefab, Scene::Transform::Local({offset, 0, 0}), &source);
+            }});
+    }
+}

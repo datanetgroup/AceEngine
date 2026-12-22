@@ -1,0 +1,23 @@
+{
+    "schema": 1,
+    "name": "World",
+    "role": "Runtime",
+    "targets": ["Client", "Headless", "Editor", "Tests"],
+    "public": ["Reflection"],
+    "private": [],
+    "system": [],
+    "sources": [
+        "Public/World/Transform.h",
+        "Public/World/World.h",
+        "Public/World/Prefab.h",
+        "Public/World/Map.h",
+        "Public/World/Fields.h",
+        "Private/Fields.cpp",
+        "Private/Map.cpp",
+        "Private/Transform.cpp",
+        "Private/World.cpp",
+        "Private/Prefab.cpp"
+    ],
+    "tests": ["Tests/WorldTests.cpp", "Tests/PrefabTests.cpp"],
+    "suites": ["World.Lifetime=RunWorldTests", "World.Prefab=RunPrefabTests"]
+}

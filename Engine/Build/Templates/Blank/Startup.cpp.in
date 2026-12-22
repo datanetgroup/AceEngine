@@ -1,0 +1,145 @@
+#include <@PROJECT@/Stage.h>
+
+#include <Application/Window.h>
+#include <Assets/Package.h>
+#include <GraphRuntime/ActorEvents.h>
+#include <Projects/Host.h>
+#include <RHI/Device.h>
+#include <Reflection/Registry.h>
+
+#include <chrono>
+#include <iostream>
+#include <optional>
+#include <stdexcept>
+#include <thread>
+
+namespace Ace::@PROJECT@
+{
+    int Run(const Projects::Project& project, std::span<const std::string> args)
+    {
+        auto source = project.scene;
+        if (!args.empty() && args[0] == "--scene")
+        {
+            if (args.size() < 2)
+                throw std::invalid_argument("Expected --scene FILE.acescene");
+            source = args[1];
+            args = args.subspan(2);
+        }
+        const bool capture = args.size() == 2 && args[0] == "--capture";
+        const bool graph = args.size() == 1 && args[0] == "--check-graph";
+        const bool check = graph || (args.size() == 1 && args[0] == "--check-scene");
+        if (!args.empty() && !capture && !check)
+            throw std::invalid_argument("Use --help for available actions");
+
+        Scene::Engine engine;
+        Reflect::RegisterLinkedTypes(engine.Types());
+        Graph::RegisterActorEvents(engine.Types());
+        const auto map = source.extension() == ".acescene" ? Scene::Map::Load(source, engine.Types()) : Stage(source);
+        auto& game = engine.NewGame();
+        game.Editor().Mount(map.Bake());
+        auto& world = game.StartPlay();
+        Graph::Session scripts(world, map);
+        const auto run = [&] {
+            scripts.Run();
+            if (!scripts.Debug().fault.empty())
+                throw std::runtime_error(scripts.Debug().fault);
+        };
+        scripts.BeginPlay();
+        run();
+        const auto activate = [&] {
+            Activate(world, {}, scripts);
+            run();
+        };
+
+        constexpr int width = 1120, height = 700;
+        std::optional<App::Window> window;
+        if (!check && !capture)
+            window.emplace(L"@PROJECT@   |   Space activate    Wheel zoom    Esc exit", width, height);
+        RHI::Device device(window ? window->Handle() : nullptr, width, height);
+        Render::Renderer renderer(device);
+        Render::Library library;
+        Assets::Package package;
+        const auto gallery = source.parent_path() / "Gallery.acepack";
+        if (std::filesystem::is_regular_file(gallery))
+            package = Assets::Load(gallery);
+        for (const auto& pack : project.packs)
+            package = Assets::Merge(std::move(package), Assets::Load(pack));
+        library.Load(renderer, device, package);
+        Render::View view(width, height);
+        auto lens = Camera();
+        lens.distance = float(project.values.at("ViewSpan"));
+        view.Set(lens);
+        const auto draw = [&] {
+            const auto objects = Draw(world);
+            for (const auto& item : objects)
+                if (!library.Contains(item.mesh))
+                    throw std::runtime_error("Missing mesh " + std::to_string(item.mesh));
+            Render::Options options;
+            options.sun = map.settings.sun;
+            options.intensity = map.settings.intensity;
+            return renderer.Draw(device, view, library.Expand(objects), options);
+        };
+        if (check || capture)
+        {
+            const auto stats = draw();
+            if (!stats.visible)
+                throw std::runtime_error("Empty frame");
+            if (capture)
+                device.CaptureBmp(args[1]);
+            if (graph)
+            {
+                const auto before = device.ReadPixels(0, 0, width, height);
+                activate();
+                draw();
+                if (!scripts.Debug().steps || before == device.ReadPixels(0, 0, width, height))
+                    throw std::runtime_error("Activation did not change the rendered scene");
+                activate();
+                draw();
+                if (before != device.ReadPixels(0, 0, width, height))
+                    throw std::runtime_error("Second activation did not restore the scene");
+                std::cout << "Graph toggled " << scripts.Size() << (scripts.Size() == 1 ? " instance, " : " instances, ")
+                          << scripts.Debug().steps << " instructions, " << project.packs.size()
+                          << (project.packs.size() == 1 ? " plugin pack\n" : " plugin packs\n");
+            }
+            std::cout << "@PROJECT@ rendered " << stats.visible << " parts\n";
+            return 0;
+        }
+        using Clock = std::chrono::steady_clock;
+        auto last = Clock::now();
+        while (window->Poll() && !window->Held(27))
+        {
+            const auto now = Clock::now();
+            scripts.Timers(std::chrono::duration<double>(now - last).count());
+            last = now;
+            if (scripts.Busy())
+                run();
+            view.Resize(window->Width(), window->Height(), window->DpiScale());
+            for (const auto& event : window->Events())
+            {
+                if (event.input == App::Input::Key && event.value == ' ')
+                    activate();
+                if (event.input == App::Input::Wheel)
+                    view.Zoom(float(event.value) / 120);
+            }
+            if (!view.Ready())
+            {
+                std::this_thread::sleep_for(std::chrono::milliseconds(25));
+                continue;
+            }
+            draw();
+            device.Present();
+        }
+        return 0;
+    }
+}
+
+namespace Ace::Projects
+{
+    void Start@PROJECT@(Services& services)
+    {
+        services.Register({"[--scene FILE.acescene] [--check-scene | --check-graph | --capture FILE.bmp]",
+            {{"ViewSpan", 4, 100}, {"EdgeScroll", 0, 1}}, @PROJECT@::Run});
+    }
+
+    void Stop@PROJECT@() noexcept {}
+}

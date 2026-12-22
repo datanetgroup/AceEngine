@@ -1,0 +1,31 @@
+{
+    "schema": 1,
+    "name": "AssetTools",
+    "role": "Developer",
+    "targets": ["Editor"],
+    "public": ["Assets"],
+    "private": ["Core"],
+    "system": ["windowscodecs", "ole32", "uuid", "bcrypt"],
+    "sources": [
+        "Public/AssetTools/Cook.h",
+        "Public/AssetTools/Content.h",
+        "Public/AssetTools/Materials.h",
+        "Private/Materials.cpp",
+        "Private/MaterialFormat.cpp",
+        "Private/Content.cpp",
+        "Private/ContentImport.cpp",
+        "Private/Json.h",
+        "Private/Json.cpp",
+        "Private/Import.h",
+        "Private/Gltf.cpp",
+        "Private/Obj.cpp",
+        "Private/ObjFace.h",
+        "Private/ObjFace.cpp",
+        "Private/Image.cpp",
+        "Private/Tga.cpp",
+        "Private/Cook.cpp"
+    ],
+    "tests": ["Tests/CookTests.cpp", "Tests/SourceTests.cpp", "Tests/MaterialTests.cpp"],
+    "suites": ["AssetTools.Import=RunCookTests", "AssetTools.StaticSources=RunSourceTests",
+               "AssetTools.Materials=RunMaterialTests"]
+}

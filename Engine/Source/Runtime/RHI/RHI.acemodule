@@ -1,0 +1,23 @@
+{
+    "schema": 1,
+    "name": "RHI",
+    "role": "Runtime",
+    "targets": ["Client", "Editor"],
+    "public": [],
+    "private": ["Core"],
+    "system": ["d3d11", "dxgi", "d3dcompiler_47"],
+    "sources": [
+        "Public/RHI/Device.h",
+        "Public/RHI/Cook.h",
+        "Private/Shaders.h",
+        "Private/Shaders.cpp",
+        "Private/Device.cpp",
+        "Private/BoxShader.h",
+        "Public/RHI/Geometry.h",
+        "Private/MeshPipeline.h",
+        "Private/MeshPipeline.cpp",
+        "Private/MeshShader.h"
+    ],
+    "tests": ["Tests/RHITests.cpp"],
+    "suites": ["RHI.Offscreen=RunRHITests"]
+}

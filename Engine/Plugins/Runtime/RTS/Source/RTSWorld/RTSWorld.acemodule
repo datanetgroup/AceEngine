@@ -1,0 +1,19 @@
+{
+    "schema": 1,
+    "name": "RTSWorld",
+    "role": "Runtime",
+    "targets": ["Client", "Editor", "Headless", "Tests"],
+    "public": ["RTSSim", "World", "Reflection", "Gameplay", "GraphRuntime"],
+    "private": [],
+    "system": [],
+    "sources": [
+        "Public/RTSWorld/Army.h",
+        "Public/RTSWorld/Beacon.h",
+        "Public/RTSWorld/Objective.h",
+        "Private/Army.cpp",
+        "Private/Objective.cpp"
+    ],
+    "reflect": ["Public/RTSWorld/Army.h", "Public/RTSWorld/Beacon.h"],
+    "tests": ["Tests/ArmyTests.cpp"],
+    "suites": ["RTSWorld.Markers=RunArmyTests"]
+}

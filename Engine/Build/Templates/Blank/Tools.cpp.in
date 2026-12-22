@@ -1,0 +1,24 @@
+#include <@PROJECT@/Stage.h>
+#include <LevelEditor/Project.h>
+#include <GraphRuntime/ActorEvents.h>
+
+namespace Ace::Edit
+{
+    void Bind@PROJECT@Tools(Project& project)
+    {
+        project.level = "Main";
+        project.actionName = "Activate";
+        project.registerTypes = Graph::RegisterActorEvents;
+        project.initial = [](const fs::path& game, const Reflect::Registry&) {
+            return @PROJECT@::Stage(game / "Content/Maps/Main.acemap");
+        };
+        project.extract = @PROJECT@::Draw;
+        project.use = @PROJECT@::Activate;
+        project.report = [](const Scene::World& world) {
+            return std::to_string(world.Size()) + " actors";
+        };
+        project.camera = @PROJECT@::Camera();
+        project.standalone = true;
+        project.grid = true;
+    }
+}

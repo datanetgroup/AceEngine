@@ -1,0 +1,14 @@
+#include <Projects/Host.h>
+
+namespace Ace::Projects
+{
+    void Start@NAME@(Services&)
+    {
+        // Register project services here. Startup follows dependency order.
+    }
+
+    void Stop@NAME@() noexcept
+    {
+        // Release owned services in reverse order.
+    }
+}

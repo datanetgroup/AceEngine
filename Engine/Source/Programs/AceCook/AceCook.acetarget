@@ -1,0 +1,11 @@
+{
+    "schema": 1,
+    "name": "AceCook",
+    "role": "Program",
+    "kind": "Editor",
+    "platforms": ["Windows"],
+    "configurations": ["Debug", "Release"],
+    "roots": ["AssetTools", "RHI"],
+    "local": [],
+    "sources": ["Private/Main.cpp"]
+}

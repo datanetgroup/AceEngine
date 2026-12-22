@@ -1,0 +1,12 @@
+{
+    "schema": 1,
+    "name": "RTSPresentation",
+    "role": "Runtime",
+    "targets": ["Client"],
+    "public": ["RTSSim", "RHI"],
+    "private": [],
+    "system": [],
+    "sources": ["Public/RTSPresentation/View.h", "Private/View.cpp"],
+    "tests": ["Tests/ViewTests.cpp"],
+    "suites": ["RTSPresentation.View=RunViewTests"]
+}

@@ -1,0 +1,12 @@
+{
+    "schema": 1,
+    "name": "GraphCompiler",
+    "role": "Developer",
+    "targets": ["Editor", "Headless", "Tests"],
+    "public": ["GraphRuntime", "World", "Reflection"],
+    "private": [],
+    "system": [],
+    "sources": ["Public/GraphCompiler/Source.h", "Private/Source.cpp", "Private/Compiler.cpp"],
+    "tests": ["Tests/CompilerTests.cpp"],
+    "suites": ["GraphCompiler.Validation=RunGraphCompilerTests"]
+}

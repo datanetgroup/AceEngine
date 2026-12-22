@@ -1,0 +1,9 @@
+{
+    "schema": 1,
+    "name": "RTS",
+    "version": "1.0",
+    "engine": "0.4",
+    "dependencies": [],
+    "modules": ["RTSSim", "RTSPresentation", "RTSWorld", "RTSEditor"],
+    "programs": ["AceBench"]
+}

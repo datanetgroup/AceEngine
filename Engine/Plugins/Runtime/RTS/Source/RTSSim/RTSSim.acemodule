@@ -1,0 +1,35 @@
+{
+    "schema": 1,
+    "name": "RTSSim",
+    "role": "Runtime",
+    "targets": ["Client", "Editor", "Headless", "Tests"],
+    "public": ["Simulation"],
+    "private": [],
+    "system": [],
+    "sources": [
+        "Public/RTSSim/Units.h",
+        "Public/RTSSim/SpatialGrid.h",
+        "Public/RTSSim/Navigation.h",
+        "Public/RTSSim/Match.h",
+        "Public/RTSSim/Formation.h",
+        "Private/Units.cpp",
+        "Private/SpatialGrid.cpp",
+        "Private/Navigation.cpp",
+        "Private/Match.cpp",
+        "Private/Formation.cpp"
+    ],
+    "tests": [
+        "Tests/FormationTests.cpp",
+        "Tests/MatchTests.cpp",
+        "Tests/NavigationTests.cpp",
+        "Tests/SpatialGridTests.cpp",
+        "Tests/UnitsTests.cpp"
+    ],
+    "suites": [
+        "RTSSim.Units=RunUnitsTests",
+        "RTSSim.Commands=RunMatchTests",
+        "RTSSim.SpatialGrid=RunSpatialGridTests",
+        "RTSSim.Navigation=RunNavigationTests",
+        "RTSSim.Formations=RunFormationTests"
+    ]
+}

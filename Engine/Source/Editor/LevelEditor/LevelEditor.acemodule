@@ -1,0 +1,25 @@
+{
+    "schema": 1,
+    "name": "LevelEditor",
+    "role": "Editor",
+    "targets": ["Editor"],
+    "public": ["World", "Renderer", "Projects", "GraphCompiler", "GraphRuntime"],
+    "private": ["AssetTools", "Core"],
+    "system": [],
+    "sources": [
+        "Public/LevelEditor/Document.h",
+        "Public/LevelEditor/VisualClasses.h",
+        "Public/LevelEditor/Project.h",
+        "Private/Document.cpp",
+        "Private/Organization.cpp",
+        "Public/LevelEditor/Outliner.h",
+        "Private/Outliner.cpp",
+        "Private/VisualClass.cpp",
+        "Private/VisualClasses.cpp",
+        "Private/ClassStorage.cpp",
+        "Private/ClassLinks.cpp",
+        "Private/Project.cpp"
+    ],
+    "tests": ["Tests/DocumentTests.cpp", "Tests/ClassTests.cpp"],
+    "suites": ["LevelEditor.Transactions=RunDocumentTests", "LevelEditor.VisualClasses=RunClassTests"]
+}

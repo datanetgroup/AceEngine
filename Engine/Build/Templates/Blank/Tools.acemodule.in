@@ -1,0 +1,10 @@
+{
+    "schema": 1,
+    "name": "@PROJECT@Tools",
+    "role": "Editor",
+    "targets": ["Editor"],
+    "public": [],
+    "private": ["LevelEditor", "@PROJECT@"],
+    "system": [],
+    "sources": ["Private/Tools.cpp"]
+}

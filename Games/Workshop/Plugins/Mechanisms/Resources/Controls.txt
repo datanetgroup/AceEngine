@@ -1,0 +1,4 @@
+Workshop controls
+
+Space opens and closes both door leaves. Watch the light above the workbench.
+Use A and D to orbit, the mouse wheel to zoom and Escape to leave the room.

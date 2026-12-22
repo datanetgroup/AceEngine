@@ -1,0 +1,21 @@
+{
+    "schema": 1,
+    "name": "Workshop",
+    "role": "Runtime",
+    "targets": ["Client", "Editor"],
+    "public": ["Renderer", "World", "GraphRuntime"],
+    "private": ["Application", "RHI", "Projects", "Mechanisms", "Reflection", "Viewport", "Assets", "ScenePlugins"],
+    "system": [],
+    "sources": [
+        "Public/Workshop/Room.h",
+        "Private/Room.cpp",
+        "Private/Studio.h",
+        "Private/Studio.cpp",
+        "Private/Workshop.cpp",
+        "Private/Doors.cpp",
+        "Private/Preview.h",
+        "Private/Preview.cpp",
+        "Private/Gallery.cpp"
+    ],
+    "startup": "automatic"
+}

@@ -1,0 +1,10 @@
+{
+    "schema": 1,
+    "name": "@NAME@Editor",
+    "role": "Editor",
+    "targets": ["Editor"],
+    "public": [],
+    "private": ["@NAME@", "LevelEditor"],
+    "system": [],
+    "sources": ["Private/Panel.cpp"]
+}

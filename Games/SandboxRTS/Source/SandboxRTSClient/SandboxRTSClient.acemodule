@@ -1,0 +1,30 @@
+{
+    "schema": 1,
+    "name": "SandboxRTSClient",
+    "role": "Runtime",
+    "targets": ["Client"],
+    "public": ["SandboxRTS"],
+    "private": [
+        "Application",
+        "RTSPresentation",
+        "RHI",
+        "Renderer",
+        "Core",
+        "Projects",
+        "RTSWorld",
+        "World",
+        "Reflection"
+    ],
+    "system": [],
+    "sources": [
+        "Public/SandboxRTSClient/Client.h",
+        "Private/Startup.cpp",
+        "Private/Scene.h",
+        "Private/Scene.cpp",
+        "Private/Runner.h",
+        "Private/Runner.cpp",
+        "Private/Client.cpp",
+        "Private/Armies.cpp"
+    ],
+    "startup": "automatic"
+}

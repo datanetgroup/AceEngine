@@ -1,0 +1,53 @@
+#include <Application/Window.h>
+#include <Projects/Host.h>
+#include <RHI/Device.h>
+
+#include <array>
+#include <fstream>
+#include <stdexcept>
+
+namespace Ace::Projects
+{
+    namespace
+    {
+        int Run(const Project& project, std::span<const std::string> args)
+        {
+            std::ifstream input(project.scene);
+            std::string key, extra;
+            unsigned color{};
+            if (!(input >> key >> std::hex >> color) || key != "Box" || color > 0xffffff || (input >> extra))
+                throw std::runtime_error("Expected Box followed by an RGB hex color");
+            const std::array scene{
+                RHI::Instance{0, -.2f, 0, 5, .4f, 5, 0x455665},
+                RHI::Instance{0, .8f, 0, 1.6f, 1.6f, 1.6f, color}
+            };
+            const RHI::Camera camera{0, 0, -.6f, .6f, float(project.values.at("ViewSpan"))};
+            if (args.size() == 1 && args[0] == "--check-scene")
+            {
+                RHI::Device device(nullptr, 320, 180);
+                device.Draw(camera, scene);
+                if (device.ReadPixel(160, 90) == device.ReadPixel(0, 0))
+                    throw std::runtime_error("Empty frame");
+                return 0;
+            }
+            if (!args.empty())
+                throw std::invalid_argument("Use --help for the available actions");
+            App::Window window(L"@PROJECT@ | Ace", 960, 540);
+            RHI::Device device(window.Handle(), 960, 540);
+            while (window.Poll() && !window.Held(27))
+            {
+                device.Resize(window.Width(), window.Height());
+                device.Draw(camera, scene);
+                device.Present();
+            }
+            return 0;
+        }
+    }
+
+    void Start@PROJECT@(Services& services)
+    {
+        services.Register({"[--check-scene]", {{"ViewSpan", 4, 100}, {"EdgeScroll", 0, 1}}, Run});
+    }
+
+    void Stop@PROJECT@() noexcept {}
+}

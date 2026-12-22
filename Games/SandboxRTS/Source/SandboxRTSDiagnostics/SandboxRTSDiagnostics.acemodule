@@ -1,0 +1,11 @@
+{
+    "schema": 1,
+    "name": "SandboxRTSDiagnostics",
+    "role": "Developer",
+    "targets": ["Client"],
+    "public": [],
+    "private": ["SandboxRTSClient", "ScaleScenarios", "Projects"],
+    "system": [],
+    "sources": ["Private/Startup.cpp"],
+    "startup": "automatic"
+}

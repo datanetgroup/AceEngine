@@ -1,0 +1,18 @@
+{
+    "schema": 1,
+    "name": "BenchScenarios",
+    "role": "Developer",
+    "targets": ["Headless"],
+    "public": ["RTSSim"],
+    "private": ["Core", "RTSWorld", "Gameplay", "GraphCompiler", "GraphRuntime"],
+    "system": [],
+    "sources": [
+        "Public/AceBench/ReplayLab.h",
+        "Public/AceBench/Hold.h",
+        "Private/ReplayLab.cpp",
+        "Private/ReplayFiles.cpp",
+        "Private/Hold.cpp"
+    ],
+    "tests": ["Tests/ReplayTests.cpp"],
+    "suites": ["ReplayLab.Determinism=RunReplayTests"]
+}

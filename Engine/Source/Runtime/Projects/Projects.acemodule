@@ -1,0 +1,17 @@
+{
+    "schema": 1,
+    "name": "Projects",
+    "role": "Runtime",
+    "targets": ["Client", "Editor", "Headless", "Tests"],
+    "public": [],
+    "private": [],
+    "system": [],
+    "sources": [
+        "Public/Projects/Host.h",
+        "Public/Projects/Descriptor.h",
+        "Private/Host.cpp",
+        "Private/Descriptor.cpp"
+    ],
+    "tests": ["Tests/HostTests.cpp"],
+    "suites": ["Projects.Host=RunHostTests"]
+}

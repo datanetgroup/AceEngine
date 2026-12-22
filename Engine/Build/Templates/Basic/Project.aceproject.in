@@ -1,0 +1,9 @@
+{
+    "schema": 1,
+    "name": "@PROJECT@",
+    "engine": "@ENGINE@",
+    "plugins": [@PLUGINS@],
+    "modules": ["@PROJECT@"],
+    "contentRoots": ["Content"],
+    "startupMap": "Maps/Main.acemap"
+}

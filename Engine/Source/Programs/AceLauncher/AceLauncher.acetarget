@@ -1,0 +1,11 @@
+{
+    "schema": 1,
+    "name": "AceLauncher",
+    "role": "Program",
+    "kind": "Client",
+    "platforms": ["Windows"],
+    "configurations": ["Debug", "Release"],
+    "roots": ["Core", "Projects"],
+    "local": [],
+    "sources": ["Private/Main.cpp"]
+}

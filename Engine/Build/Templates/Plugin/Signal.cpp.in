@@ -1,0 +1,51 @@
+#include <@NAME@/Signal.h>
+#include <ScenePlugins/Bindings.h>
+
+#include <algorithm>
+
+namespace Ace::@NAME@
+{
+    void Signal::Light() { lit = true; }
+    void Signal::Dim() { lit = false; }
+    void Signal::Activate(bool on) { lit = on; }
+}
+
+namespace Ace::Scene
+{
+    void Bind@NAME@Scene(Bindings& bindings)
+    {
+        bindings.presentation.push_back([](const World& world, std::span<Render::Item> items) {
+            for (auto& item : items)
+            {
+                if (item.material.tint != 0xf2a255)
+                    continue;
+                for (const auto& part : world.Read(world.Find(item.id)).components)
+                {
+                    const auto* object = std::get_if<Reflect::Object>(&part.data);
+                    if (!object || object->Describe().id != @ID@)
+                        continue;
+                    const auto& signal = object->Read<@NAME@::Signal>();
+                    if (signal.lit)
+                    {
+                        const auto power = std::clamp(signal.brightness, 0.f, 100.f);
+                        item.material.tint = 0x25a396u + (unsigned(.8f * power) << 8);
+                        item.material.unlit = true;
+                    }
+                }
+            }
+        });
+        bindings.actions.push_back([](World& world, const std::set<Id>& selection, Graph::Session& scripts) {
+            for (const auto handle : world.Actors())
+            {
+                if (!selection.empty() && !selection.contains(handle.actor))
+                    continue;
+                for (const auto& part : world.Read(handle).components)
+                {
+                    const auto* object = std::get_if<Reflect::Object>(&part.data);
+                    if (object && object->Describe().id == @ID@)
+                        scripts.Signal(handle, part.id, 23, !object->Read<@NAME@::Signal>().lit);
+                }
+            }
+        });
+    }
+}

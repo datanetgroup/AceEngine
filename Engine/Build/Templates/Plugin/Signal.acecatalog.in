@@ -1,0 +1,10 @@
+{
+    "schema": 1,
+    "assets": [
+        {"id":@ID@, "kind":"model", "source":"Signal.gltf", "scale":1, "slots":{"SignalInk":15}, "textures":{"Signal.png":@TEXTURE@}},
+        {"id":@TEXTURE@, "kind":"texture", "source":"Signal.png", "encoding":"srgb"}
+    ],
+    "placements": [
+        {"id":@ID@, "model":@ID@, "position":[0,0,0]}
+    ]
+}

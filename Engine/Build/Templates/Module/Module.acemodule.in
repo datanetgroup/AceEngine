@@ -1,0 +1,11 @@
+{
+    "schema": 1,
+    "name": "@NAME@",
+    "role": "Runtime",
+    "targets": ["Client"],
+    "public": [],
+    "private": ["Projects"],
+    "system": [],
+    "sources": ["Private/Startup.cpp"],
+    "startup": "automatic"
+}

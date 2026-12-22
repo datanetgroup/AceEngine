@@ -1,0 +1,22 @@
+#pragma once
+
+#include <filesystem>
+#include <string>
+
+// Installed hosts can relocate the same compiler suite after an identity check.
+namespace Ace::Build::Tools
+{
+    inline std::string Compiler = R"ace(@CMAKE_CXX_COMPILER@)ace";
+    constexpr auto CompilerId = "@CMAKE_CXX_COMPILER_ID@";
+    constexpr auto Version = "@CMAKE_CXX_COMPILER_VERSION@";
+    constexpr auto System = "@CMAKE_HOST_SYSTEM_NAME@";
+    inline std::string Linker = R"ace(@CMAKE_LINKER@)ace";
+    inline std::filesystem::path Frontend()
+    {
+        return std::filesystem::path(Compiler).parent_path().parent_path()
+            / "libexec/gcc/x86_64-w64-mingw32" / Version / "cc1plus.exe";
+    }
+    constexpr auto Ninja = R"ace(@CMAKE_MAKE_PROGRAM@)ace";
+    constexpr auto CMake = R"ace(@CMAKE_COMMAND@)ace";
+    constexpr auto CTest = R"ace(@CMAKE_CTEST_COMMAND@)ace";
+}

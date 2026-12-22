@@ -1,0 +1,10 @@
+{
+    "schema": 1,
+    "name": "RTSEditor",
+    "role": "Editor",
+    "targets": ["Editor"],
+    "public": [],
+    "private": ["LevelEditor", "RTSWorld"],
+    "system": [],
+    "sources": ["Private/RTSEditor.cpp"]
+}

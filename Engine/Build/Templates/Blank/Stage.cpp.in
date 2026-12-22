@@ -1,0 +1,63 @@
+#include <@PROJECT@/Stage.h>
+
+#include <ScenePlugins/Bindings.h>
+#include <GraphRuntime/ActorEvents.h>
+
+#include <fstream>
+#include <stdexcept>
+
+namespace Ace::@PROJECT@
+{
+    Scene::Map Stage(const std::filesystem::path& file)
+    {
+        std::ifstream input(file);
+        std::string kind, extra;
+        unsigned version{}, tint{};
+        if (!(input >> kind >> version >> std::hex >> tint) || kind != "Stage" || version != 1
+            || tint > 0xffffff || input >> extra)
+            throw std::runtime_error("Expected Stage 1 and a hex tint in " + file.string());
+        using Scene::Transform;
+        Scene::Map map;
+        map.level.id = 1;
+        Scene::Prefab floor{10, 1, {
+            {1, 0, Scene::Group::Presentation, Transform::Local({0, -.26f, 0}, {}, {7.4f, .34f, 5.4f}),
+                Scene::Mesh{Render::Box, 0x172733}},
+            {2, 0, Scene::Group::Presentation, Transform::Local({0, -.09f, 0}, {}, {7.2f, .18f, 5.2f}),
+                Scene::Mesh{Render::Box, tint}}
+        }};
+        map.library.emplace(10, std::move(floor));
+        map.prefabNames.emplace(10, "Platform");
+        map.level.placements.push_back({1, 0, 0, 10, 1, {}, {}});
+        map.actorNames.emplace(1, "Stage");
+        return map;
+    }
+
+    Render::Camera Camera()
+    {
+        Render::Camera lens;
+        lens.pivot.y = .8f;
+        lens.distance = 9;
+        lens.yaw = -.38f;
+        lens.tilt = .38f;
+        return lens;
+    }
+
+    std::vector<Render::Item> Draw(const Scene::World& world)
+    {
+        auto items = Render::Extract(world);
+        Scene::PresentPlugins(world, items);
+        for (auto& item : items)
+            if (const auto tint = Graph::Highlight(world.Read(world.Find(item.id))))
+            {
+                item.material.tint = *tint;
+                item.material.unlit = true;
+            }
+        return items;
+    }
+
+    void Activate(Scene::World& world, const std::set<Scene::Id>& actors, Graph::Session& scripts)
+    {
+        scripts.Activate(actors);
+        Scene::ActivatePlugins(world, actors, scripts);
+    }
+}

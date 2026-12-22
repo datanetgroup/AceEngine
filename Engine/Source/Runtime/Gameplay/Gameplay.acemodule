@@ -1,0 +1,12 @@
+{
+    "schema": 1,
+    "name": "Gameplay",
+    "role": "Runtime",
+    "targets": ["Client", "Headless", "Editor", "Tests"],
+    "public": ["GraphRuntime", "Simulation"],
+    "private": [],
+    "system": [],
+    "sources": ["Public/Gameplay/Timeline.h", "Private/Timeline.cpp", "Private/Archive.cpp"],
+    "tests": ["Tests/TimelineTests.cpp"],
+    "suites": ["Gameplay.FixedTick=RunTimelineTests"]
+}

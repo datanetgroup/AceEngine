@@ -1,0 +1,20 @@
+{
+    "schema": 1,
+    "name": "AceBench",
+    "role": "Program",
+    "kind": "Headless",
+    "platforms": ["Windows", "Linux", "Darwin"],
+    "configurations": ["Debug", "Release"],
+    "roots": ["Core", "BenchScenarios", "ScaleScenarios"],
+    "local": ["BenchScenarios"],
+    "sources": [
+        "Private/Main.cpp",
+        "Private/March.cpp",
+        "Private/MarchReport.cpp",
+        "Private/Allocations.cpp",
+        "Private/NavigationLab.cpp",
+        "Private/Allocations.h",
+        "Private/March.h",
+        "Private/NavigationLab.h"
+    ]
+}

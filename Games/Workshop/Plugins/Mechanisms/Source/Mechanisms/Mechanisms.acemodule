@@ -1,0 +1,13 @@
+{
+    "schema": 1,
+    "name": "Mechanisms",
+    "role": "Runtime",
+    "targets": ["Client", "Editor", "Tests"],
+    "public": ["Reflection"],
+    "private": [],
+    "system": [],
+    "sources": ["Public/Mechanisms/Door.h", "Private/Door.cpp"],
+    "reflect": ["Public/Mechanisms/Door.h"],
+    "tests": ["Tests/DoorTests.cpp"],
+    "suites": ["Mechanisms.Door=RunDoorTests"]
+}

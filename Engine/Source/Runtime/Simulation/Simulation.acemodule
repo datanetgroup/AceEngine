@@ -1,0 +1,12 @@
+{
+    "schema": 1,
+    "name": "Simulation",
+    "role": "Runtime",
+    "targets": ["Client", "Editor", "Headless", "Tests"],
+    "public": [],
+    "private": ["Core"],
+    "system": [],
+    "sources": ["Public/Simulation/Simulation.h", "Private/Simulation.cpp"],
+    "tests": ["Tests/SimulationTests.cpp"],
+    "suites": ["Simulation.Basics=RunSimulationTests"]
+}

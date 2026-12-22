@@ -1,0 +1,12 @@
+{
+    "schema": 1,
+    "name": "@PROJECT@",
+    "engine": "@ENGINE@",
+    "plugins": [@PLUGINS@],
+    "modules": ["@PROJECT@"],
+    "editorModules": ["@PROJECT@Tools"],
+    "cook": "Scene",
+    "catalog": "Engine/Content/Tests/Gallery.acecatalog",
+    "contentRoots": ["Content"],
+    "startupMap": "Maps/Main.acemap"
+}

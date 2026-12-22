@@ -1,0 +1,11 @@
+{
+    "schema": 1,
+    "name": "AceTests",
+    "role": "Program",
+    "kind": "Tests",
+    "platforms": ["Windows", "Linux", "Darwin"],
+    "configurations": ["Debug", "Release"],
+    "roots": ["Core", "Projects"],
+    "local": [],
+    "sources": ["Private/Main.cpp"]
+}

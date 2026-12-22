@@ -1,0 +1,15 @@
+#pragma once
+
+#include <Renderer/Renderer.h>
+#include <GraphRuntime/Session.h>
+
+#include <filesystem>
+#include <set>
+
+namespace Ace::@PROJECT@
+{
+    Scene::Map Stage(const std::filesystem::path& file);
+    Render::Camera Camera();
+    std::vector<Render::Item> Draw(const Scene::World& world);
+    void Activate(Scene::World& world, const std::set<Scene::Id>& actors, Graph::Session& scripts);
+}

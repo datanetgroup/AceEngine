@@ -1,0 +1,18 @@
+{
+    "schema": 1,
+    "name": "Reflection",
+    "role": "Runtime",
+    "targets": ["Client", "Headless", "Editor", "Tests"],
+    "public": [],
+    "private": [],
+    "system": [],
+    "sources": [
+        "Public/Reflection/Annotations.h",
+        "Public/Reflection/Registry.h",
+        "Private/Registry.cpp",
+        "Private/Archive.cpp",
+        "Private/Inspector.cpp"
+    ],
+    "tests": ["Tests/RegistryTests.cpp"],
+    "suites": ["Reflection.Registry=RunRegistryTests"]
+}

@@ -1,0 +1,12 @@
+{
+    "schema": 1,
+    "name": "Assets",
+    "role": "Runtime",
+    "targets": ["Client", "Editor", "Headless"],
+    "public": ["World"],
+    "private": [],
+    "system": [],
+    "sources": ["Public/Assets/Package.h", "Public/Assets/Finish.h", "Private/Package.cpp", "Private/Codec.cpp"],
+    "tests": ["Tests/PackageTests.cpp"],
+    "suites": ["Assets.Package=RunPackageTests"]
+}

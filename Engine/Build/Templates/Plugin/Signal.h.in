@@ -1,0 +1,31 @@
+#pragma once
+
+#include <Reflection/Annotations.h>
+#include <Reflection/Registry.h>
+
+namespace Ace::Reflect
+{
+    void Register@NAME@(Registry& types);
+}
+
+namespace Ace::@NAME@
+{
+    ACE_RECORD(Component, @ID@, 1, "@NAME@ signal")
+    struct Signal
+    {
+        ACE_FIELD(11, "Brightness", "Signal", "%", Edit | Save | Script, 0, 100)
+        float brightness = 75.f;
+
+        ACE_FIELD(12, "Illuminated", "Signal", "", Edit | Save | Script)
+        bool lit = false;
+
+        ACE_CALL(21, "Light signal", Script)
+        void Light();
+
+        ACE_CALL(22, "Dim signal", Script)
+        void Dim();
+
+        ACE_EVENT(23, "Activate signal", Script)
+        void Activate(bool on);
+    };
+}

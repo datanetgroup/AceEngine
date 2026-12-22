@@ -1,0 +1,12 @@
+{
+    "schema": 1,
+    "name": "GraphEditor",
+    "role": "Editor",
+    "targets": ["Editor"],
+    "public": ["LevelEditor", "GraphCompiler", "GraphRuntime"],
+    "private": [],
+    "system": [],
+    "sources": ["Public/GraphEditor/Board.h", "Private/Board.cpp", "Private/Macros.cpp"],
+    "tests": ["Tests/BoardTests.cpp"],
+    "suites": ["GraphEditor.Editing=RunBoardTests"]
+}

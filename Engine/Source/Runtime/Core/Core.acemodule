@@ -1,0 +1,19 @@
+{
+    "schema": 1,
+    "name": "Core",
+    "role": "Runtime",
+    "targets": ["Client", "Editor", "Headless", "Tests"],
+    "public": [],
+    "private": [],
+    "system": [],
+    "sources": [
+        "Public/Core/Diagnostics.h",
+        "Public/Core/BuildInfo.h",
+        "Public/Core/Path.h",
+        "Private/Path.cpp",
+        "Private/Diagnostics.cpp",
+        "Private/BuildInfo.cpp"
+    ],
+    "tests": ["Tests/BuildTests.cpp"],
+    "suites": ["Core.BuildIdentifier=CheckBuild"]
+}

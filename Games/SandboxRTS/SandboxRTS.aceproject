@@ -1,0 +1,12 @@
+{
+    "schema": 1,
+    "name": "SandboxRTS",
+    "engine": "0.4",
+    "plugins": ["RTS"],
+    "modules": ["SandboxRTS", "SandboxRTSClient"],
+    "developmentModules": ["SandboxRTSDiagnostics"],
+    "editorModules": ["RTSEditor"],
+    "cook": "Rule",
+    "contentRoots": ["Content"],
+    "startupMap": "Maps/Pass.acemap"
+}

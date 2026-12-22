@@ -1,0 +1,10 @@
+{
+    "schema": 1,
+    "name": "Application",
+    "role": "Runtime",
+    "targets": ["Client", "Editor"],
+    "public": [],
+    "private": ["Core"],
+    "system": ["user32", "shell32"],
+    "sources": ["Public/Application/Window.h", "Private/Window.cpp"]
+}

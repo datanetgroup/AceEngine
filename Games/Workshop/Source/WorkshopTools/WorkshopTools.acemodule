@@ -1,0 +1,10 @@
+{
+    "schema": 1,
+    "name": "WorkshopTools",
+    "role": "Editor",
+    "targets": ["Editor"],
+    "public": [],
+    "private": ["LevelEditor", "Workshop", "Mechanisms"],
+    "system": [],
+    "sources": ["Private/WorkshopTools.cpp"]
+}

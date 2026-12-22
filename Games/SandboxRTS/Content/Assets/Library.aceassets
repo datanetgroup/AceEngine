@@ -1,0 +1,5 @@
+AceContent 2 1000002 1 1 0
+folder "Textures"
+mesh 1000001 "SM_Bld_Archway_01.obj" "Sources/ad0c2925f5c96c014d21c7c3378f62485549e5d4f5a01ae82cbd21151106c5f7.obj" 1 0 0
+slot "Default" 1
+end

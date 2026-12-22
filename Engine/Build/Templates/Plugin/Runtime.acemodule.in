@@ -1,0 +1,12 @@
+{
+    "schema": 1,
+    "name": "@NAME@",
+    "role": "Runtime",
+    "targets": ["Client", "Editor"],
+    "public": ["Reflection"],
+    "private": ["ScenePlugins"],
+    "system": [],
+    "sources": ["Public/@NAME@/Signal.h", "Private/Signal.cpp"],
+    "reflect": ["Public/@NAME@/Signal.h"],
+    "scene": "automatic"
+}
