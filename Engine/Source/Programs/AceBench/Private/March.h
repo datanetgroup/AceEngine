@@ -1,6 +1,6 @@
 #pragma once
 
-#include <chrono>
+#include <ScaleScenarios/March.h>
 #include <cstdint>
 #include <filesystem>
 #include <map>
@@ -25,13 +25,9 @@ namespace Ace::Bench
         std::filesystem::path output;
     };
 
-    struct TickSample
-    {
-        std::uint32_t tick{}, orders{}, deferredGroups{};
-        std::uint64_t hash{}, neighbors{}, allocations{}, bytes{};
-        double commands{}, movement{}, grid{}, queries{}, deferred{}, snapshot{}, validation{}, total{};
-        double late{}, overdue{};
-    };
+    using Scale::TickSample;
+    using Scale::GroupSize;
+    using Scale::LegTicks;
 
     struct MarchRun
     {
@@ -40,8 +36,6 @@ namespace Ace::Bench
         std::uint64_t setupBytes{}, setupAllocations{};
     };
 
-    constexpr int GroupSize = 1000;
-    constexpr int LegTicks = 400;
     MarchRun MeasureMarch(const MarchOptions& options);
     int RunMarch(const Arguments& args);
 }

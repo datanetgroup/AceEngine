@@ -21,14 +21,35 @@
       "name": "windows-release",
       "inherits": "windows-base",
       "cacheVariables": { "CMAKE_BUILD_TYPE": "Release" }
+    },
+    {
+      "name": "workshop-debug",
+      "inherits": "windows-debug",
+      "cacheVariables": { "ACE_PROJECT": "Workshop" }
+    },
+    {
+      "name": "workshop-release",
+      "inherits": "windows-release",
+      "cacheVariables": { "ACE_PROJECT": "Workshop" }
+    },
+    {
+      "name": "headless-release",
+      "inherits": "windows-release",
+      "cacheVariables": { "ACE_BUILD_CLIENT": "OFF" }
     }
   ],
   "buildPresets": [
     { "name": "windows-debug", "configurePreset": "windows-debug" },
-    { "name": "windows-release", "configurePreset": "windows-release" }
+    { "name": "windows-release", "configurePreset": "windows-release" },
+    { "name": "workshop-debug", "configurePreset": "workshop-debug" },
+    { "name": "workshop-release", "configurePreset": "workshop-release" },
+    { "name": "headless-release", "configurePreset": "headless-release" }
   ],
   "testPresets": [
     { "name": "windows-debug", "configurePreset": "windows-debug", "output": { "outputOnFailure": true } },
-    { "name": "windows-release", "configurePreset": "windows-release", "output": { "outputOnFailure": true } }
+    { "name": "windows-release", "configurePreset": "windows-release", "output": { "outputOnFailure": true } },
+    { "name": "workshop-debug", "configurePreset": "workshop-debug", "output": { "outputOnFailure": true } },
+    { "name": "workshop-release", "configurePreset": "workshop-release", "output": { "outputOnFailure": true } },
+    { "name": "headless-release", "configurePreset": "headless-release", "output": { "outputOnFailure": true } }
   ]
 }

@@ -4,9 +4,11 @@
 
 ## What working in Ace should feel like
 
-Open a game project in Ace Editor. Import a Synty building into the Content Browser, drag it onto a map, adjust its footprint in Details and place two army spawn markers. Press Play, select a formation and order it around the building. Stop to return to the original map. Change a unit definition, play again, then cook and launch the same map outside the editor.
+Create a project from a template and enable the plugins it needs. Add a C++ component, expose a property and a function, and build. Open the project in Ace Editor, place an object in a 3D viewport, adjust it in Details and connect its events in a visual graph. Press Play, inspect a breakpoint, stop and return to the original scene. Package the project from the editor or the command line.
 
-The familiar parts come from Unreal's [directory structure](https://dev.epicgames.com/documentation/en-us/unreal-engine/unreal-engine-directory-structure), [modules](https://dev.epicgames.com/documentation/en-us/unreal-engine/unreal-engine-modules), [gameplay framework](https://dev.epicgames.com/documentation/en-us/unreal-engine/gameplay-framework-quick-reference-in-unreal-engine) and [Play In Editor](https://dev.epicgames.com/documentation/en-us/unreal-engine/ineditor-testing-play-and-simulate-in-unreal-engine). For armies, the closer reference is [MassEntity](https://dev.epicgames.com/documentation/unreal-engine/overview-of-mass-entity-in-unreal-engine?lang=en-US), with data processed in batches. Ace will have its own implementation, file formats and CMake build.
+For SandboxRTS, enable the RTS plugin, import a Synty building, adjust its footprint and place two army spawn markers. Play the map, order a formation around the building and replay its orders headlessly. For Workshop, leave RTS disabled and build an interactive room with the same tools.
+
+The familiar parts come from Unreal's [directory structure](https://dev.epicgames.com/documentation/en-us/unreal-engine/unreal-engine-directory-structure), [modules](https://dev.epicgames.com/documentation/en-us/unreal-engine/unreal-engine-modules), [gameplay framework](https://dev.epicgames.com/documentation/en-us/unreal-engine/gameplay-framework-quick-reference-in-unreal-engine) and [Play In Editor](https://dev.epicgames.com/documentation/en-us/unreal-engine/ineditor-testing-play-and-simulate-in-unreal-engine). For armies, the closer reference is [MassEntity](https://dev.epicgames.com/documentation/unreal-engine/overview-of-mass-entity-in-unreal-engine?lang=en-US), with data processed in batches. Ace defines its own formats and APIs. CMake bootstraps [AceBuild](AceBuild.md). AceBuild resolves module rules and composition into one action graph. Its native executor runs the compiler and tools directly for [packaging](Packaging.md). The Ninja executor and CMake presets remain available for development.
 
 ## Target directory structure
 
@@ -26,23 +28,33 @@ AceEngine/
 │   ├── Source/
 │   │   ├── Runtime/
 │   │   │   ├── Core/                IDs, diagnostics, time, common utilities
+│   │   │   ├── Projects/            project descriptors, config and module selection
+│   │   │   ├── Reflection/          type registry, property access, call wrappers
+│   │   │   ├── GraphRuntime/        verified bytecode, instances and execution
 │   │   │   ├── Application/         platform, input, window and event loop
 │   │   │   ├── Assets/              asset IDs, registry, cooked data readers
-│   │   │   ├── Engine/              project, world, levels, actors, components
+│   │   │   ├── Engine/              world, levels, actors, components
 │   │   │   ├── Simulation/          tick scheduling, entities, commands, snapshots
 │   │   │   ├── RHI/                 graphics resources and command submission
 │   │   │   ├── Renderer/            visibility, materials, lighting, draw batches
+│   │   │   ├── Viewport/            input routing, selection and transform controls
 │   │   │   ├── Animation/           rigs, clips, pose sampling
 │   │   │   ├── UI/                  game HUD primitives and input routing
 │   │   │   └── Audio/               playback and voice budgets
 │   │   ├── Editor/
-│   │   │   ├── AceEditor/           host, menus, project selection, play sessions
-│   │   │   ├── LevelEditor/         viewport, outliner, selection, undo, details
+│   │   │   ├── EditorUI/            native panels, level tabs, docking, preferences and input
+│   │   │   ├── LevelEditor/         transactions, visual classes, selection, play sessions
+│   │   │   ├── GraphEditor/         graph authoring, validation and debugging UI
 │   │   │   └── ContentBrowser/      search, thumbnails, import and reimport
 │   │   ├── Developer/
 │   │   │   ├── AssetTools/          import, validate, convert and cook
+│   │   │   ├── GraphCompiler/       type checking, bytecode and debug symbols
 │   │   │   └── Profiling/           trace readers and reports
 │   │   ├── Programs/                executable entry points
+│   │   │   ├── AceBuild/            target resolution, action graph and execution
+│   │   │   ├── AceHub/              Windows desktop project and SDK manager
+│   │   │   ├── AceReflect/          host-side metadata generator
+│   │   │   ├── AceEditor/           project-specific editor entry point
 │   │   │   ├── AceLauncher/
 │   │   │   ├── AceCook/
 │   │   │   ├── AceBench/
@@ -61,6 +73,7 @@ AceEngine/
 │   ├── Intermediate/                generated build trees and code
 │   └── Saved/                       logs, traces and local settings
 ├── Games/
+│   ├── Workshop/                    small 3D project without RTS
 │   └── SandboxRTS/
 │       ├── SandboxRTS.aceproject     project descriptor
 │       ├── Build/                   packaging resources
@@ -84,19 +97,25 @@ AceEngine/
 
 ### Build and dependency rules
 
-Use the [engineering standards](EngineeringStandards.md) for module declarations, testing and lifetime conventions. The current targets use [AceTargets.cmake](../Build/AceTargets.cmake). Each runtime module compiles its own tests as a separate consumer of its public interface. AceTests combines those objects with program-level integration checks.
+Use the [engineering standards](EngineeringStandards.md) for module declarations, testing and lifetime conventions. The CMake compatibility path uses [AceTargets.cmake](../Build/AceTargets.cmake). Each runtime module compiles its own tests as a separate consumer of its public interface. AceTests combines those objects with program-level integration checks.
 
-Each C++ module has a `CMakeLists.txt`, a `Public/<ModuleName>/` include tree, `Private/` implementation files and optional `Tests/`. For example, `Simulation/Public/Simulation/World.h` is included as `<Simulation/World.h>`. Expose dependencies through CMake `PUBLIC` only when consumers need them. Keep third-party headers behind private implementations where practical.
+Each C++ module has a [`.acemodule` rule file](Projects.md), a `Public/<ModuleName>/` include tree, `Private/` implementation files and optional `Tests/`. Include `Simulation/Public/Simulation/Simulation.h` as `<Simulation/Simulation.h>`. Export dependencies only when consumers need them. Keep third-party headers behind private implementations where practical.
 
 Start with static targets such as `Ace::Core` and `Ace::Simulation`. A plugin initially means a set of opt-in modules linked at build time. Its descriptor records version, dependencies and runtime/editor roles. Validate missing dependencies and cycles at configure time. Dynamic loading and live code reload can wait.
 
 | Consumer | Allowed dependencies and responsibility |
 |---|---|
 | Simulation → Core | Pure simulation time and state. No window, GPU, editor, game rules or wall clock inside systems. |
+| Projects → Core | Read descriptors and layered settings. Select registered factories without importing game headers. |
+| Reflection → Core | Own stable type metadata and typed access. Generated registrations belong to the module defining the type. |
+| GraphRuntime → Reflection, Core | Execute cooked instructions. The host supplies approved calls, events and budgets. |
+| GraphCompiler → GraphRuntime, Reflection | Validate graph sources and emit the runtime format. Shared by editor and cook tools. |
 | RTSSim → Simulation | Reusable RTS behavior. Receives plain cooked map and unit data through a setup API. |
 | SandboxRTS → RTSSim | Owns the match rules. Both the benchmark and client can run them. |
-| Renderer → RHI, Assets, Core | Reads render data. Has no authority to move units or decide what players can see. |
-| Engine → Core, Assets, Simulation | Coordinates worlds and level loading. Games register behavior at startup. |
+| Renderer → RHI, World, Assets | Extracts instances, culls, batches and picks meshes. Has no authority to move units or decide what players can see. |
+| ScenePlugins → Renderer, GraphRuntime | Bind plugin presentation and activation functions into each selected editor and client. Each scene owns its component data. |
+| Viewport → Application, Renderer | Owns one camera and input state. Borrows a scene for interaction and rendering. |
+| Engine → Core, Assets, Simulation, Reflection | Coordinates worlds and level loading. Games and optional plugins register behavior at startup. |
 | RTSPresentation → Engine, RTSSim, Application, Renderer | Translates input to orders and snapshots to visuals. The client adds its HUD here. |
 | Editor → runtime modules, AssetTools, editor extensions | Uses the same world and renderer as the game. Runtime targets never link editor code. |
 | AceBench / AceCook / AceLauncher | Compose only the modules needed for headless tests, offline content work or a playable client respectively. |
@@ -104,6 +123,46 @@ Start with static targets such as `Ace::Core` and `Ace::Simulation`. A plugin in
 Build the selected game into the launcher and editor initially. Use a JSON `.aceproject` for name, schema version, engine compatibility, enabled plugins, game modules, content roots and startup map. Diagnose an unbuilt module with a rebuild instruction. Keep runtime setup data out of CMake. Resolve configuration in order from engine base to project defaults to local overrides to command line. Record all simulation-affecting values in the replay header.
 
 Version source, descriptors, default configuration, maps, import recipes, asset metadata and shareable test content. Ignore generated paths, IDE state, user presets, private art and local reports. Preserve licensed source inputs and any private dependencies in a separate backed-up location available to authorized builds. A cache must always be rebuildable.
+
+## Engine tooling contracts
+
+The [engine milestones](Roadmap.md#engine-milestones) track each contract. [AceBuild](AceBuild.md), [AceReflect](AceReflect.md), [Ace Editor](Editor.md) and [AceGraph](AceGraph.md) implement the current Workshop workflow. The [build instructions](Building.md) cover both supported projects.
+
+The [installed engine](InstalledEngine.md) keeps the module rules and public headers. AceBuild compiles the union of engine dependencies selected by Workshop and SandboxRTS into separate Debug, Release and Shipping archives. At project build time the host compiles local sources, reflection and composition against the selected archives. The project owns its build directories, asset cache and editor saves. A development sidecar locates the physical engine and game directories. A packaged game resolves its own files from the executable directory.
+
+### Project composition
+
+| Input | Owns | Example |
+|---|---|---|
+| Project descriptor | Engine compatibility, game modules, enabled plugins, content roots and startup scene | SandboxRTS enables RTS. Workshop opens a room without it. |
+| Plugin descriptor | Version, dependencies, contributed modules, content and supported hosts | RTS contributes simulation, presentation and editor extensions. |
+| Module rules | Sources, public and private dependencies, exported headers, generated inputs and target restrictions | RTSSim depends on Simulation and has no window dependency. |
+| Target rules | Entry point, role, platform, configuration and root modules | A headless replay target can include game rules while excluding RHI and UI. |
+
+Resolve dependencies before compilation. Reject cycles, missing versions and forbidden role edges, including transitive ones. Generate a registration table per executable. Each host initializes modules in dependency order and stores the registration handles needed to undo startup. A module removes callbacks, cancels work and releases owned resources before its dependencies stop. Test two start/stop cycles in one process. Static composition is sufficient for the first plugin system.
+
+| Target | Includes | Must exclude |
+|---|---|---|
+| Headless tests or replay | Selected simulation, game rules and optional gameplay graph runtime | Window, renderer, editor, graph authoring UI |
+| Standalone game | Selected game, runtime plugins, presentation and cooked data | Editor, importers, graph compiler and build tools |
+| Editor | Selected runtime, editing tools, importers, graph compiler and editor plugins | Unselected games and plugins |
+| Cook tool | Asset readers, validators, converters and graph compiler | Interactive editor and running game session |
+
+### From C++ to a playable object
+
+1. **Resolve.** AceBuild selects the project and target, checks module roles and schedules host tools before their consumers. Bootstrap tools depend on a small, non-generated subset of Core. During migration, each module has one authoritative rule source. Preserve existing presets and CLion integration while comparing outputs.
+2. **Generate.** AceReflect reads annotated declarations with the same include paths and definitions as their target. It emits per-module registration, accessors, call wrappers and a versioned schema. Record dependencies on included declarations. Leave unchanged output files untouched to avoid rebuild cascades.
+3. **Author.** A door component exposes an editable opening angle and a script-callable Open function. Details validates changes through the reflected setter and keeps an undoable scene snapshot. The prefab stores defaults. A placed door stores its overrides.
+4. **Compile and cook.** The visual editor connects the switch event to Open through typed pins. The compiler resolves allowed member IDs, validates types and emits instructions plus a source map. The cooker follows references to prefab, mesh, material and graph assets. It rejects missing required plugins or incompatible schemas before staging.
+5. **Run.** Create the play world from a level snapshot. Bind each graph instance to a world-scoped object handle. Check handle lifetime and call permissions at runtime. Stopping play discards graph state, subscriptions and spawned objects. The editor retains its transaction history and unsaved authoring state.
+
+Keep stable asset, type, member, placed-object and graph-node IDs separate from transient runtime handles. A display-name change preserves identity. An incompatible schema change needs an explicit conversion or an actionable load failure. Save data must survive refactors without depending on memory offsets, object addresses or array positions.
+
+### Scripting and simulation boundary
+
+Presentation scripts can use frame time and local input for effects, UI and camera behavior. They can submit validated player requests. Gameplay scripts run in the fixed-tick host with ordered events, explicit state and a restricted native API. Only the host commits simulation changes. Record the graph content version, instruction budget and deferred state wherever they can affect the next tick.
+
+For example, one reflected objective can watch the number of friendly units inside a region. A native spatial system supplies a count once per scheduled check. A graph starts a tick timer and emits an objective event. Changing the camera or closing an editor panel must leave that event sequence unchanged. Use bulk systems for movement, proximity and rendering of large armies.
 
 ## Runtime model
 
@@ -128,6 +187,12 @@ Version source, descriptors, default configuration, maps, import recipes, asset 
 5. Publish a compact, immutable view of IDs, positions, heading, visual type, team, animation state and visibility. Render between completed states. A delayed frame can skip a visual snapshot without losing an order or a simulation tick.
 6. During replay, run from a known initial state and seed. Regenerate deterministic AI decisions or play back recorded AI decisions with AI disabled. Choose one mode per recording. Hash canonical state, including deferred work, independent of pointer values and memory layout.
 
+### Prototype boundaries
+
+The Windows range uses `Application` for the resizable window and events, `RHI` for instanced boxes, `RTSPresentation` for the camera, selection and interpolation, and `SandboxRTSClient` for the HUD and snapshot exchange. `Projects` loads the selected project's descriptor and settings. `SandboxRTS` reads the Pass map, owns the session and verifies command logs without opening a window. The independent [Workshop](Projects.md) game and its [inspection views](Viewport.md) share the indexed renderer and use no RTS plugin. The March test also draws a second camera through Renderer while retaining the original lightweight box and HUD path for the main range.
+
+The `ScaleScenarios` developer target supplies the same March workload to AceBench and the camera test. Timers, allocation overrides and report writers stay out of RTSSim. The headless benchmark has no graphics or game dependency.
+
 ### Scaling decisions
 
 - Start with dense per-component arrays, generation-checked IDs and explicit system loops. Separate frequently touched movement fields from names, models and UI data. Benchmark before building a general ECS or scheduler.
@@ -141,9 +206,9 @@ Version source, descriptors, default configuration, maps, import recipes, asset 
 
 | Area | Starting point | Decision test |
 |---|---|---|
-| Toolchain | C++20, CMake presets, Ninja, CTest, CLion MinGW on Windows | Clean Debug and Release builds inside and outside CLion. Add an MSVC build before relying on compiler-specific behavior. |
-| Window and graphics | Evaluate SDL3 with its GPU API as a thin first RHI backend, starting with Direct3D 12 on Windows | Prove resize, shader compilation, instanced draws, buffer updates and GPU timing on the reference PC. Keep graphics types out of game headers. |
-| Editor | Dear ImGui panels over the game viewport and explicit property descriptions | Prove edit, undo, serialization and play isolation before investing in reflection or a custom widget library. |
+| Toolchain | C++20, CMake presets, Ninja, CTest, CLion MinGW on Windows. AceBuild supports direct execution and Ninja. | Compare clean, incremental and no-op builds, generated files, test results and IDE integration. Add an MSVC build before relying on compiler-specific behavior. |
+| Window and graphics | [M4 prototype](SandboxRTS.md) uses Win32 and Direct3D 11. SDL3 GPU with Direct3D 12 remains a candidate for a future portability evaluation. | Verify resize, shader compilation, instanced draws, buffer updates and GPU timing on the reference PC. Keep graphics types out of game headers. |
+| Editor | Use EditorUI for [docked and floating panels](EditorWorkspace.md), simultaneous camera views and open levels with independent undo histories. Use LevelEditor to resolve [visual classes](VisualClasses.md) into level-local prototypes before editing and cooking. Drive Details and visual nodes from AceReflect metadata. | Add a component in a project plugin, edit it, undo, serialize and debug a graph without changing the core editor. |
 | Assets | glTF 2.0 / GLB interchange, a pinned offline converter where needed, versioned JSON metadata and cooked runtime blobs | Validate static props and one animated character from a chosen pack. Document tool versions and dependency licenses. |
 
 These are proposals to test during the roadmap. Keep the scope of each abstraction limited to its first working use.

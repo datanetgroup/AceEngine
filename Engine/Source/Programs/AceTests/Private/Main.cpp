@@ -1,31 +1,19 @@
-#include <Core/BuildInfo.h>
 #include <Core/Diagnostics.h>
 
+#include <exception>
 #include <iostream>
-#include <stdexcept>
+#include <string_view>
 
-void RunSimulationTests();
-void RunUnitsTests();
-void RunMatchTests();
-void RunSpatialGridTests();
-void RunReplayTests();
-
-static void CheckBuild()
-{
-    const auto build = Ace::GetBuildIdentifier();
-    if (!build.starts_with("Ace Engine ") || build.find(" |  | ") != std::string_view::npos)
-        throw std::runtime_error("Missing engine name or build configuration");
-}
+#define ACE_SUITE(name, entry) void entry();
+#include "TestSuites.inc"
+#undef ACE_SUITE
 
 int main(int argc, char** argv)
 {
     const struct { std::string_view name; void (*run)(); } suites[] = {
-        {"Core.BuildIdentifier", CheckBuild},
-        {"Simulation.Basics", RunSimulationTests},
-        {"RTSSim.Units", RunUnitsTests},
-        {"RTSSim.Commands", RunMatchTests},
-        {"RTSSim.SpatialGrid", RunSpatialGridTests},
-        {"ReplayLab.Determinism", RunReplayTests},
+#define ACE_SUITE(name, entry) {name, entry},
+#include "TestSuites.inc"
+#undef ACE_SUITE
     };
     bool ran = false;
     for (const auto& suite : suites)

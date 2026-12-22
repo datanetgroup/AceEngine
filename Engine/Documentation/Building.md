@@ -2,13 +2,43 @@
 
 [Overview](../../README.md) · [Roadmap](Roadmap.md) · [Module layout](Architecture.md) · [Engineering standards](EngineeringStandards.md)
 
-Use CMake 4.1 or later with its matching CTest, Ninja and a C++20 compiler. The tested toolchain is 64-bit MinGW GCC 15.2.0 bundled with CLion. There are no third-party downloads, graphics SDKs or commercial assets required for M0.
+For a game outside this checkout, follow the [installed engine guide](InstalledEngine.md). The installation supplies the build tools, headers, libraries and example sources. Project builds use the matching MinGW toolchain directly.
+
+To build from source, use CMake 4.1 or later with its matching CTest, Ninja and a C++20 compiler. The tested toolchain is 64-bit MinGW GCC 15.2.0 bundled with CLion. There are no third-party downloads, graphics SDKs or commercial assets required for M0.
+
+The Windows presets also build [AceLauncher and the SandboxRTS client](SandboxRTS.md). The default client links Win32, DXGI, Direct3D 11 and D3DCompiler 47. Automated graphics tests use the Windows software renderer. Run `AceLauncher --check-viewport` separately to test an actual swap chain. For a build without these dependencies, use a separate headless build tree.
+
+```powershell
+cmake -S . -B Engine/Intermediate/Build/headless -G Ninja -DCMAKE_BUILD_TYPE=Release -DACE_BUILD_CLIENT=OFF
+cmake --build Engine/Intermediate/Build/headless
+ctest --test-dir Engine/Intermediate/Build/headless --output-on-failure
+```
+
+## Build and test Ace Hub
+
+The Windows client presets also build [Ace Hub](AceHub.md). To bootstrap just the host tools, configure `windows-debug` and run `cmake --build --preset windows-debug --target AceHub`. Open `Engine/Binaries/Windows/windows-debug/AceHub.exe`. The Hub runs the selected engine's AceBuild and waits for a successful editor build before launching it. Headless presets skip Hub.
+
+Run `ctest --preset windows-debug -R AceHub.Workspace` for the hidden-window check. Run `cmake -P Engine/Build/CheckHub.cmake` for the external project test. It creates a new SDK and test projects under `TEMP`, moves the SDK and launches Hub with only Windows system tools on PATH. The test drives project creation, compiler recovery, an offscreen editor launch, plugin changes, preview loading, engine association repair and an upgrade into a separate copy. It prints the temporary output folder for inspection. To check a packaged SDK directly, run `cmake -DARCHIVE=PATH_TO_ENGINE_ZIP -P Engine/Build/CheckHub.cmake`. This extracts and checks the archive before and after the Hub test.
+
+Use `ctest --preset workshop-debug -R AceEditor.Session --output-on-failure` to exercise the [editor workspace](EditorWorkspace.md) on the software renderer. This includes level tabs, stale saves, recovery, world settings, component and asset edits, [visual class](VisualClasses.md) previews, layout restoration and shortcut conflicts. Run `ctest --preset workshop-debug -R LevelEditor.VisualClasses --output-on-failure` to check inheritance, cross-level updates, overrides and undo history. `cmake -P Engine/Build/CheckDistribution.cmake` tests a new external project and compares its packaged startup scene with the editor snapshot. `cmake -P Engine/Build/CheckPackaging.cmake` exercises native packaging, dependency failures and a relocated executable.
+
+## Build the other project
+
+```powershell
+cmake --preset workshop-debug
+cmake --build --preset workshop-debug
+ctest --preset workshop-debug
+& .\Engine\Binaries\Windows\workshop-debug\AceLauncher.exe
+```
+
+Run `AceEditor.exe` from the same directory to open [Ace Editor](Editor.md). Both Windows projects build their own editor and `AceCook` when client targets are enabled. See [Workshop and project selection](Projects.md) for controls, project rules and lifecycle tests. For the engine-owned build path, bootstrap [AceBuild](AceBuild.md) with `cmake --build --preset windows-debug --target AceBuild` after configuring. It can create a game, list dependencies, compile directly or through Ninja and run the same CTest suites. [Native packaging](Packaging.md) builds a standalone game from the editor or terminal using MinGW after bootstrap. The `headless-release` preset builds the benchmark and its tests without the client.
 
 ## CLion
 
 1. Open the repository root containing `CMakeLists.txt`. Select the bundled MinGW toolchain with Ninja.
 2. In **Settings → Build, Execution, Deployment → CMake**, enable the `windows-debug` and `windows-release` preset profiles. Reload the CMake project. An existing IDE Debug profile also works and uses its own build directory.
 3. Build and run **AceBench**. Expect the engine version, configuration, compiler and usage. Add `--scenario ReplayLab --seed 42` to its program arguments for the [M1 exercise](ReplayLab.md). Run **All CTest** for the complete suite, including tests that launch separate processes.
+4. For interactive movement, run **AceLauncher**. Use **Ctrl+A** to select the friendly formation and right-click on the far side of the wall. Pass `--march` for the camera over the 50,000-unit benchmark.
 
 Keep custom paths in local toolchain settings, the shell environment or an ignored `CMakeUserPresets.json`. If switching compilers, reconfigure with a fresh cache.
 
@@ -50,7 +80,7 @@ cmake -S . -B Engine/Intermediate/Build/no-tests -G Ninja -DCMAKE_BUILD_TYPE=Rel
 cmake --build Engine/Intermediate/Build/no-tests
 ```
 
-The [March comparison](March.md) takes longer than the ordinary test suite. CTest exercises the comparison logic with synthetic regressions and short workloads. Run the full matrix separately for performance-sensitive changes.
+The [March comparison](March.md) and [navigation matrix](Navigation.md) take longer than the ordinary test suite. CTest exercises the comparison logic with synthetic regressions and short workloads. Run the full matrix separately for performance-sensitive changes.
 
 ## M0 verification
 

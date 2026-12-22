@@ -1,7 +1,9 @@
 #include <AceBench/ReplayLab.h>
+#include <AceBench/Hold.h>
 #include <Core/BuildInfo.h>
 #include <Core/Diagnostics.h>
 #include "March.h"
+#include "NavigationLab.h"
 
 #include <charconv>
 #include <filesystem>
@@ -19,7 +21,11 @@ namespace
         "AceBench --scenario ReplayLab [--seed N] [--record FILE [--save FILE]]\n"
         "AceBench --replay FILE [--resume FILE]\n"
         "AceBench --scenario March [--units N] [--seed N] [--hz 20] [--warmup-ticks N] [--ticks N]\n"
-        "    [--runs N] [--layout lanes|crowd] [--pace realtime|fast] [--report text|json] [--output DIR]\n";
+        "    [--runs N] [--layout lanes|crowd] [--pace realtime|fast] [--report text|json] [--output DIR]\n"
+        "AceBench --scenario Hold --graph FILE [--units N] [--seed N] [--render-hz N] [--cook FILE]\n"
+        "    [--record FILE [--save FILE] | --replay FILE [--resume FILE]]\n"
+        "AceBench --scenario Crossing|Blockade [--units N] [--runs N] [--pace fast|realtime]\n"
+        "    [--opening normal|wide] [--layout scaled|crowd] [--output DIR]\n";
 
     std::string ReadFile(const fs::path& path)
     {
@@ -140,8 +146,13 @@ int main(int argc, char** argv)
     {
         const bool help = argc == 1 || (argc == 2 && std::string_view(argv[1]) == "--help");
         auto args = help ? Arguments{} : Parse(argc, argv);
+        if (args.contains("--scenario") && args.at("--scenario") == "Hold")
+            return RunHold(args);
         if (args.contains("--scenario") && args.at("--scenario") == "March")
             return RunMarch(args);
+        if (args.contains("--scenario") &&
+            (args.at("--scenario") == "Crossing" || args.at("--scenario") == "Blockade"))
+            return RunNavigation(args);
         std::cout << "AceBench | " << Ace::GetBuildIdentifier() << '\n';
         if (help)
         {

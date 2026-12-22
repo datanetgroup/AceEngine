@@ -1,6 +1,21 @@
-# M0.5 · POLYGON Office inventory
+# Synty pack inventories
 
 [Roadmap](Roadmap.md) · [Architecture](Architecture.md)
+
+## POLYGON Military · source files v5
+
+The local source delivery was inspected read-only on 2026-12-21. It contains separate model exports and images. No pack content was imported into a project, template, test or SDK.
+
+| Folder or file | Observed contents |
+|---|---|
+| `Obj` and `Fbx` | 1,887 OBJ and 1,888 FBX files share 1,886 filename stems. The remaining OBJ is an empty locator. Choose one export per object. |
+| `Chr` and `Chr/Unreal_Characters` | 33 FBX files per folder with matching names. Rig layouts, animation clips and compatibility are unverified. |
+| `Textures` | 88 PNGs and six uncompressed 32-bit TGAs. The largest PNGs are 4096 × 4096. |
+| `MaterialList_PolygonMilitary.txt` | 1,532 prefab names, 3,657 mesh entries and 3,710 slot assignments. All 32 distinct named image references match a texture stem. Custom shader and absent albedo notes need separate handling. |
+
+All OBJ headers declare centimeters. The files have no `mtllib` or `usemtl` records. Of 800,423 faces, 587,789 are quads and 7,840 have five to twelve corners. Five files include faces without UVs. For a future private project, start with one static mesh and its texture in the [asset editors](AssetEditors.md). Verify orientation, pivot, dimensions and UVs. Confirm the prefab context before assigning a texture. A text list alone cannot reconstruct hierarchy transforms or face-to-slot assignments. Treat FBX and character rigs as separate import work.
+
+## M0.5 · POLYGON Office
 
 **Candidate for M5** — POLYGON Office has modular architecture, repeatable props and characters in one pack. The local Unreal 5.3 v1.10.0 project lacks standalone model and texture sources. Use the original Ace fixtures for engine tests. Keep this pack separate for the game content pipeline.
 

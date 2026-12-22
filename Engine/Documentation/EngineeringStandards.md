@@ -21,19 +21,25 @@ Use C++20 with extensions disabled, four spaces, braces on their own lines and o
 ## Adding a module
 
 1. Pick a location from the [dependency table](Architecture.md). Place reusable mechanics in runtime or a runtime plugin, scenario generation in AceBench and game-specific rules in the game. Keep timing, presentation and editor code outside simulation.
-2. Give the module its own directory, `CMakeLists.txt`, `Public/<ModuleName>/`, `Private/` and optional `Tests/`. Add the directory after its dependencies and before its consumers. Use the [target helpers](../Build/AceTargets.cmake).
+2. Give the module its own directory, a `<Name>.acemodule`, `Public/<ModuleName>/`, `Private/` and optional `Tests/`. Use the [project and module schema](Projects.md). Declare every source once. Both [AceBuild](AceBuild.md) and the CMake compatibility path use these rules.
 
-```cmake
-ace_add_module(Navigation
-    SOURCES Public/Navigation/Grid.h Private/Grid.cpp
-    PUBLIC_DEPS Ace::Simulation
-    PRIVATE_DEPS Ace::Core
-    TESTS Tests/GridTests.cpp
-)
+```json
+{
+    "schema": 1,
+    "name": "Navigation",
+    "role": "Runtime",
+    "targets": ["Client", "Headless"],
+    "public": ["Simulation"],
+    "private": ["Core"],
+    "system": [],
+    "sources": ["Public/Navigation/Grid.h", "Private/Grid.cpp"],
+    "tests": ["Tests/GridTests.cpp"],
+    "suites": ["Navigation.Grid=RunGridTests"]
+}
 ```
 
-3. Use `PUBLIC_DEPS` only for dependencies visible through headers. Prefer `PRIVATE_DEPS` for implementation details. List files explicitly. Include public headers as `<Navigation/Grid.h>`, private headers with quotes and each required standard header directly. Use `#pragma once`. Avoid global using directives in headers.
-4. With tests enabled, the example creates an `AceNavigationTests` object target. Link it into [AceTests](../Source/Programs/AceTests/CMakeLists.txt) and register a named suite in the [runner](../Source/Programs/AceTests/Private/Main.cpp) and CTest list. Use `ace_add_program` for executables. Keep benchmark allocation overrides private to AceBench.
+3. Use `public` only for dependencies visible through headers. Prefer `private` for implementation details. Include public headers as `<Navigation/Grid.h>`, private headers with quotes and each required standard header directly. Use `#pragma once`. Avoid global using directives in headers.
+4. Test sources compile as separate consumers of the exported API. Each suite names a global `void` entry with no arguments. The runner and CTest receive the generated list. Keep benchmark allocation overrides private to AceBench. Use `Tests/Checks.cmake` under a game or program for process checks.
 
 ## State and memory
 

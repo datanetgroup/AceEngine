@@ -1,6 +1,6 @@
 # Windows benchmark reference PC
 
-Hardware inventory for the [scale tests](../ScaleTests.md), recorded on 2026-12-13 during M0 and rechecked for the [M2 baseline](March-20261214.md) and [M2.5 review](March-20261215.md). The CPU, installed RAM, Windows version, GPU drivers and power plan matched on both dates.
+Hardware inventory for the [scale tests](../ScaleTests.md), recorded on 2026-12-13 during M0 and rechecked for the [M2 baseline](March-20261214.md), [M2.5 review](March-20261215.md) and [M3 navigation trials](Navigation-20261216.md). The CPU, installed RAM, Windows version, GPU drivers and power plan matched throughout.
 
 | Component | Baseline |
 |---|---|
