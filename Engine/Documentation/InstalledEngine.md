@@ -2,11 +2,13 @@
 
 [Ace Hub](AceHub.md) · [Editor workspace](EditorWorkspace.md) · [Visual classes](VisualClasses.md) · [Plugin API](PluginAPI.md) · [Game packaging](#ship-workshop-and-build-sandboxrts) · [Compatibility](#compatibility)
 
-**Start here** · Open **Bin/AceHub.exe** in a Windows SDK that includes [Ace Hub](AceHub.md). Choose **Blank 3D**, enter a project name and select **Create and open**. Use **Engines → Choose bin** if the matching MinGW compiler has moved. In the editor use **Ctrl+Shift+A** to place actors, **Ctrl+B** for assets and **Ctrl+O** for levels. The PowerShell commands below also work with earlier SDKs that contain only the command-line tools.
+**Start here** · Open **Bin/AceHub.exe** in a Windows SDK that includes [Ace Hub](AceHub.md). For a downloaded SDK, use **Engines → Installed → Choose bin** to select the matching MinGW compiler. Choose **Projects → Blank 3D**, enter a project name and select **Create and open**. In the editor use **Ctrl+Shift+A** to place actors, **Ctrl+B** for assets and **Ctrl+O** for levels. The PowerShell commands below also work with earlier SDKs that contain only the command-line tools.
 
 An installation is a versioned directory you can move or copy. It contains the host tools, public headers, module rules, static libraries, engine defaults, original test assets, templates, two example projects and this guide. Keep projects and package outputs outside that directory. The host checks the compiler before building against a binary engine. The MinGW runtime notices supplied with the tested compiler are in `Licenses/MinGW`.
 
 ## Create an installation
+
+To download a published SDK, follow [Install an engine](AceHub.md#install-an-engine). A standalone Hub can install several versions on the same machine. For a public SDK, select the matching compiler before starting a project build.
 
 From a source checkout with CMake, Ninja and MinGW on PATH, run the following in PowerShell. Choose fresh output directories for installation, project creation, upgrades and packaging.
 
@@ -23,7 +25,7 @@ The installer builds the union of engine dependencies selected by the examples i
 
 ## Use a copied installation
 
-If you received a zip archive, extract it to a new directory. Set `$sdk` to the directory containing `Ace.install`. Set `ACE_MINGW_BIN` to the **bin** directory in the same MinGW distribution on the new machine. The original compiler path works when the toolchain is still there. External game builds, editor builds and packaging use the native executor. They require neither the source checkout nor CMake or Ninja.
+If you received a ZIP archive, extract it to a new directory. Set `$sdk` to the directory containing `Ace.install`. Set `ACE_MINGW_BIN` to the **bin** directory in the matching MinGW distribution. Only locally built SDKs can fall back to their original compiler path. External game builds, editor builds and packaging use the native executor. They require neither the source checkout nor CMake or Ninja.
 
 ```powershell
 $env:ACE_MINGW_BIN = 'D:\path to CLion\bin\mingw\bin'
@@ -39,6 +41,8 @@ $file = Join-Path $game 'Studio.aceproject'
 ```
 
 The external default template is **blank**. It starts with a platform, editable world, viewport and standalone game. Choose `--template basic` for the smaller box demo without an editor. The [signal plugin](PluginAPI.md) adds a textured beacon. Select it, open **AceGraph**, set a breakpoint on **Get Brightness** and press **F5**, **Space** and **F10**. Use **Tools** to add another beacon and **Ctrl+Z** to undo.
+
+To clean the editor build, close the project executables and run `& $ace clean --project $file --profile editor`. Keep the same `ACE_MINGW_BIN` setting. AceBuild uses the toolchain to identify the outputs for that profile, including the staged runtime DLLs. A subsequent build can restore cached objects. Add `--no-cache` to the build command for a fresh compile.
 
 To verify that the plugin ships, choose a fresh package directory. The result should report one graph instance, five instructions and one plugin pack.
 
@@ -103,7 +107,9 @@ From a source checkout after building AceBuild, run the distribution test in Pow
 cmake -P Engine/Build/CheckDistribution.cmake
 ```
 
-The test creates a unique folder under `TEMP` outside the checkout and prints its transcript path. It installs and moves the engine, repairs a stale association, rejects a damaged header and an incompatible compiler identity, then launches the installed tools with only Windows system tools on PATH. The host adds the selected compiler for build actions. The test keeps both installations and project copies for inspection.
+The test creates a unique folder under `TEMP` outside the checkout and prints its transcript path. It installs and moves the engine, repairs a stale association, rejects a damaged header and an incompatible compiler identity, then launches the installed tools with only Windows system tools on PATH. The host adds the selected compiler for build actions. The test cleans and rebuilds the project editor, then keeps both installations and project copies for inspection.
+
+To exercise a trusted SDK ZIP from the same source revision, set `ACE_MINGW_BIN` and pass `"-DARCHIVE=path/to/Ace-0.4.0-Windows-x64.zip"` before `-P`. This route extracts the ZIP and runs the portable tools inside it, including for the upgrade fixture.
 
 On 2026-12-19 the Windows x64 check passed with MinGW GCC 15.2.0 and WARP on the development PC.
 

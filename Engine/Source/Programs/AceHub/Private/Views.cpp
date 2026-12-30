@@ -113,14 +113,17 @@ namespace Ace::Hub
         using namespace Palette;
         const int right = width - Margin, span = right - Left, bar = height - Footer;
         Heading(c, L"Projects", L"Create a project or open an existing workspace.", span - 300);
-        Button(c, {right - 274, 30, 114, 40}, Command::Browse, L"Browse", Icon::Folder);
         if (library.engines.empty())
         {
-            Empty(c, {Left, 100, span, 220}, L"Locate your engine",
-                L"Select the SDK folder that contains Ace.install and the Bin directory.");
-            Button(c, {right - 147, 30, 147, 40}, Command::AddEngine, L"Add engine", Icon::Add, true);
+            Button(c, {right - 114, 30, 114, 40}, Command::Browse, L"Browse", Icon::Folder);
+            Empty(c, {Left, 100, span, 165}, L"Install your first engine",
+                L"Choose a Windows SDK from GitHub Releases or add an existing installation.");
+            Button(c, {Left, 284, 192, 40}, Command::Page, L"Available engines", Icon::Engines, true,
+                static_cast<size_t>(Page::Available));
+            Button(c, {Left + 204, 284, 150, 40}, Command::AddEngine, L"Add engine", Icon::Folder);
             return;
         }
+        Button(c, {right - 274, 30, 114, 40}, Command::Browse, L"Browse", Icon::Folder);
         Button(c, {right - 148, 30, 148, 40}, Command::New, L"New project", Icon::Add, true);
         Templates(c, 97);
         total = tiles.size();
@@ -197,7 +200,9 @@ namespace Ace::Hub
         Button(c, {right - 115, 418, 115, 42}, Command::Folder, L"Browse", Icon::Folder);
         const auto output = fs::path(Input(1)) / Input(0);
         c.Text(output.wstring(), {Left, 470, span, 24}, 13, Secondary, false, false, true);
-        c.Text(L"Ace " + Display(library.Current().version) + L"    /    " + CompilerDirectory(library).wstring(),
+        const auto compiler = CompilerDirectory(library);
+        c.Text(L"Ace " + Display(library.Current().version) + L"    /    "
+            + (compiler.empty() ? L"Set up MinGW under Engines" : compiler.wstring()),
             {Left, bar + 14, span - 229, 40}, 13, Secondary, false, false, true);
         Button(c, {right - 209, bar + 14, 209, 40}, Command::Create, L"Create and open", Icon::Play, true);
     }
@@ -206,14 +211,29 @@ namespace Ace::Hub
     {
         using namespace Palette;
         const int right = width - Margin, span = right - Left, bar = height - Footer;
-        Heading(c, L"Engines", L"Choose which engine builds and opens your projects.", span - 175);
+        const bool available = page == Page::Available;
+        Heading(c, L"Engines", available ? L"Windows x64 SDKs from datanetgroup/AceEngine on GitHub."
+            : L"Choose which engine builds and opens your projects.", span - 175);
+        const Box local{Left, 92, 102, 34}, remote{Left + 111, 92, 166, 34};
+        const bool localHot = ZoneFor(c, local, {Command::Installed});
+        const bool remoteHot = ZoneFor(c, remote, {Command::Page, static_cast<size_t>(Page::Available)});
+        c.Text(L"Installed", local, 15, !available ? Accent : localHot ? Text : Secondary, true, true);
+        c.Text(L"Available engines", remote, 15, available ? Accent : remoteHot ? Text : Secondary, true, true);
+        const auto tab = available ? remote : local;
+        c.Line(Left, 128, right, 128, Border);
+        c.Line(tab.x, 128, tab.x + tab.w, 128, Accent, 2.f);
+        if (available)
+        {
+            AvailableView(c);
+            return;
+        }
         Button(c, {right - 154, 30, 154, 40}, Command::AddEngine, L"Add engine", Icon::Add, true);
         total = library.engines.size();
         shown = static_cast<size_t>((std::max)(1, (bar - 258) / 82));
-        c.Text(L"Available versions", {Left, 99, span, 28}, 16, Text, true);
         if (!total)
         {
-            Empty(c, {Left, 145, span, 175}, L"No engines registered", L"Add the folder containing Ace.install.");
+            Empty(c, {Left, 145, span, 175}, L"No engines registered",
+                L"Choose Available engines to download an SDK or add the folder containing Ace.install.");
             return;
         }
         if (first + shown > total)
@@ -235,7 +255,9 @@ namespace Ace::Hub
         const int top = bar - 107;
         c.Line(Left, top, right, top, Border);
         c.Text(L"MinGW compiler", {Left, top + 16, span, 26}, 16, Text, true);
-        c.Text(CompilerDirectory(library).wstring(), {Left, top + 49, span - 255, 35}, 14, Secondary, false, false, true);
+        const auto compiler = CompilerDirectory(library);
+        c.Text(compiler.empty() ? L"Choose the matching MinGW bin folder to build projects." : compiler.wstring(),
+            {Left, top + 49, span - 255, 35}, 14, compiler.empty() ? Issue : Secondary, false, false, true);
         if (library.Current().installed)
         {
             if (!library.compiler.empty())
@@ -246,6 +268,81 @@ namespace Ace::Hub
         else
             c.Text(L"Set by the CMake preset", {right - 180, top + 49, 180, 35}, 13, Muted);
         Button(c, {Left, bar + 14, 137, 38}, Command::ShowFolder, L"Show files", Icon::Folder);
+    }
+
+    void Window::AvailableView(Canvas& c)
+    {
+        using namespace Palette;
+        const int right = width - Margin, span = right - Left, base = height - 144;
+        if (Transferring())
+            Button(c, {right - 125, 30, 125, 40}, Command::Cancel, L"Cancel", Icon::Close);
+        else
+            Button(c, {right - 120, 30, 120, 40}, Command::ListReleases, L"Refresh");
+
+        total = releases.size();
+        shown = static_cast<size_t>((std::max)(1, (base - 141) / 82));
+        if (first + shown > total)
+            first = total > shown ? total - shown : 0;
+        if (!total)
+        {
+            const Box area{Left, 145, span, 172};
+            if (listing.valid())
+                Empty(c, area, L"Checking GitHub Releases...", L"Installed engines are available while you wait.");
+            else if (!releaseError.empty())
+                Empty(c, area, L"Could not refresh releases", releaseError);
+            else
+                Empty(c, area, L"No Windows SDKs published yet",
+                    L"Stable releases with a matching SDK ZIP will appear here. Choose Refresh to check again.");
+        }
+        for (size_t i = first; i < (std::min)(total, first + shown); ++i)
+        {
+            const auto& sdk = releases[i];
+            const int y = 141 + static_cast<int>(i - first) * 82;
+            const auto path = library.EnginesFolder() / sdk.version;
+            const auto it = std::ranges::find(library.engines, path, &Engine::root);
+            const bool busy = installing.valid() && sdk.version == download.version;
+            c.Fill({Left, y, span, 72}, busy ? Palette::Selected : Rail, 8, busy ? Accent : Border);
+            c.Glyph(Icon::Engines, Left + 20, y + 26, !i || busy ? Accent : Secondary);
+            c.Text(L"Ace " + Display(sdk.version), {Left + 54, y + 7, span - 213, 28}, 16, Text, true);
+            const auto size = (static_cast<unsigned long long>(sdk.bytes) * 10 + 524288) / 1048576;
+            const auto sizeLabel = size ? std::to_wstring(size / 10) + L"." + std::to_wstring(size % 10) + L" MiB"
+                : std::to_wstring((sdk.bytes + 1023) / 1024) + L" KiB";
+            const auto description = L"Windows x64    /    " + sizeLabel + (i ? L"" : L"    /    Latest stable");
+            c.Text(description, {Left + 54, y + 36, span - 214, 22}, 13, Secondary);
+            const Box action{right - 146, y + 17, 128, 38};
+            if (it != library.engines.end())
+            {
+                const auto index = static_cast<size_t>(it - library.engines.begin());
+                if (index == library.active)
+                    c.Text(L"Selected", action, 14, Accent, true, true);
+                else
+                    Button(c, action, Command::Engine, L"Use engine", Icon::Check, false, index);
+            }
+            else if (!Transferring())
+                Button(c, action, Command::Install, L"Install", Icon::Add, !i, i);
+            else if (busy)
+                c.Text(L"Installing...", action, 14, Accent, true, true);
+        }
+        c.Line(Left, base, right, base, Border);
+        c.Text(L"Install location", {Left, base + 10, span, 23}, 14, Text, true);
+        const bool setup = !Transferring() && !library.engines.empty() && library.Current().installed
+            && CompilerDirectory(library).empty();
+        c.Text(library.EnginesFolder().wstring(), {Left, base + 35, span - (setup ? 170 : 0), 23}, 13, Secondary,
+            false, false, true);
+        if (setup)
+            Button(c, {right - 147, base + 16, 147, 38}, Command::Compiler, L"Choose bin", Icon::Folder);
+        if (installing.valid())
+        {
+            c.Fill({Left, base + 71, span, 5}, Border, 2);
+            const auto filled = static_cast<int>(static_cast<std::uint64_t>(span) * transfer.received / download.bytes);
+            if (filled > 0)
+                c.Fill({Left, base + 71, filled, 5}, Accent, 2);
+        }
+        else
+            c.Text(!releaseError.empty() && total ? L"Refresh failed. Showing the previous list."
+                : setup ? L"Choose the MinGW bin folder before building your first project."
+                : L"Each version has its own folder. Existing projects keep their engine links.",
+                {Left, base + 61, span, 23}, 13, !releaseError.empty() && total ? Issue : Muted);
     }
 
     void Window::PluginsView(Canvas& c)
@@ -335,7 +432,8 @@ namespace Ace::Hub
             const int y = 101 + static_cast<int>(i) * 51;
             const Box box{14, y, 166, 42};
             const bool hot = !runner.Busy() && ZoneFor(c, box, {Command::Page, static_cast<size_t>(pages[i])});
-            const bool active = page == pages[i] || (page == Page::Create && !i);
+            const bool active = page == pages[i] || (page == Page::Create && !i)
+                || (page == Page::Available && pages[i] == Page::Engines);
             if (active || hot)
                 c.Fill(box, active ? Palette::Selected : Hover, 7);
             const auto ink = active ? Accent : hot ? Text : Secondary;
@@ -354,7 +452,8 @@ namespace Ace::Hub
         {
         case Page::Projects: ProjectsView(c); break;
         case Page::Create: CreateView(c); break;
-        case Page::Engines: EnginesView(c); break;
+        case Page::Engines:
+        case Page::Available: EnginesView(c); break;
         case Page::Plugins: PluginsView(c); break;
         case Page::Log: LogView(c); break;
         }
@@ -371,8 +470,8 @@ namespace Ace::Hub
         }
         const int base = height - 39;
         c.Line(195, base, width, base, Border);
-        c.Fill({Left, base + 16, 8, 8}, problem ? Error : runner.Busy() ? Issue : Accent, 4);
-        const auto info = runner.Busy() ? runner.Status() : notice.empty()
+        c.Fill({Left, base + 16, 8, 8}, problem ? Error : runner.Busy() || Transferring() ? Issue : Accent, 4);
+        const auto info = runner.Busy() ? runner.Status() : Transferring() ? TransferStatus() : notice.empty()
             ? L"Ready" : notice;
         c.Text(info, {Left + 15, base, width - Left - 42, 39}, 13, problem ? Error : Secondary, false, false, true);
     }

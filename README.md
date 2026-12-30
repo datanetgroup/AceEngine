@@ -6,7 +6,9 @@ A modular C++20 3D engine in development for Windows PC. The [engine roadmap](En
 
 ## Open Ace Hub
 
-Open **Bin/AceHub.exe** in an installed Windows SDK, or **Engine/Binaries/Windows/windows-debug/AceHub.exe** in a built checkout. Choose **Blank 3D** to start a new project or select an existing one and click **Open editor**. [Ace Hub](Engine/Documentation/AceHub.md) builds the project and shows compiler output in the same window.
+For [Ace Engine 0.4.0](Engine/Documentation/Releases/0.4.0.md) on Windows x64, download `AceHub-0.4.0-Windows-x64.zip` from [GitHub Releases](https://github.com/datanetgroup/AceEngine/releases). Extract the entire folder and open **AceHub.exe**. Choose **Engines → Available engines → Install**. Each SDK has its own folder, so you can keep several versions. Project builds require the matching MinGW GCC 15.2.0 toolchain from CLion 2026.2.1. Select it under **Engines → Installed → Choose bin**. See [getting started with Ace Hub](Engine/Documentation/AceHub.md).
+
+You can also open **Bin/AceHub.exe** in an installed SDK, or **Engine/Binaries/Windows/windows-debug/AceHub.exe** in a built checkout. Choose **Blank 3D** to start a new project or select an existing one and click **Open editor**. Hub builds the project and shows compiler output in the same window.
 
 In the [editor workspace](Engine/Documentation/EditorWorkspace.md), press **Ctrl+Shift+A** to place actors, **Ctrl+B** for assets or **Ctrl+O** for levels. Choose **Assets → Classes** to create a [reusable actor](Engine/Documentation/VisualClasses.md). Save with **Ctrl+S** and press **F5** to play.
 
@@ -18,7 +20,7 @@ cmake --build --preset windows-debug --target AceHub
 & .\Engine\Binaries\Windows\windows-debug\AceHub.exe
 ```
 
-See the [editor roadmap](Engine/Documentation/Roadmap.md#editor-roadmap) for the active engine work. New game milestones are on hold.
+See the [editor roadmap](Engine/Documentation/Roadmap.md#editor-roadmap) for the active engine work and the [release guide](Engine/Documentation/Releases.md) for SDK packaging. New game milestones are on hold.
 
 ## Build and test
 

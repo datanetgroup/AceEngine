@@ -119,6 +119,8 @@ namespace Ace::Hub
         }
         if (page == Page::Engines)
             first = library.active;
+        if (page == Page::Available && !listed && !Transferring())
+            FetchReleases();
         SetFocus(handle);
         Redraw();
     }
@@ -237,6 +239,18 @@ namespace Ace::Hub
         case Command::Page:
             Notify({});
             Go(static_cast<Page>(index));
+            break;
+        case Command::ListReleases:
+            FetchReleases();
+            break;
+        case Command::Installed:
+            Go(Page::Engines);
+            break;
+        case Command::Install:
+            Install(releases.at(index));
+            break;
+        case Command::Cancel:
+            transfer.cancelled = true;
             break;
         case Command::Browse:
             if (const auto file = Pick(false, L"Select an Ace project"); !file.empty())

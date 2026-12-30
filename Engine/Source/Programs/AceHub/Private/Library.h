@@ -49,6 +49,7 @@ namespace Ace::Hub
         size_t active{};
 
         const Engine& Current() const;
+        fs::path EnginesFolder() const { return directory.parent_path() / "Engines"; }
         size_t Register(const fs::path& directory);
         void Load(const fs::path& home, const fs::path& executable, const fs::path& defaultProjects);
         void Save() const;

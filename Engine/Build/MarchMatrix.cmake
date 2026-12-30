@@ -4,7 +4,17 @@ include("${CMAKE_CURRENT_LIST_DIR}/CompareMarch.cmake")
 # Run cases sequentially so they don't compete for CPU time. The paced cases
 # measure deadlines. The second pass compares density at unrestricted speed.
 set(root "${CMAKE_CURRENT_LIST_DIR}/../..")
-set(bench "${root}/Engine/Binaries/Windows/windows-release/AceBench.exe")
+if(NOT DEFINED BENCH)
+    set(BENCH "${root}/Engine/Binaries/Windows/windows-release/AceBench.exe")
+endif()
+if(NOT VERIFY_ONLY)
+    get_filename_component(BENCH "${BENCH}" ABSOLUTE)
+    if(NOT EXISTS "${BENCH}")
+        message(FATAL_ERROR "Build AceBench first or pass -DBENCH=path/to/AceBench.exe")
+    endif()
+    file(SHA256 "${BENCH}" matrix_hash)
+    message(STATUS "March executable ${BENCH} (${matrix_hash})")
+endif()
 if(NOT DEFINED RESULTS)
     if(VERIFY_ONLY)
         message(FATAL_ERROR "Specify -DRESULTS=<matrix directory> for verification")
@@ -19,12 +29,15 @@ function(march_case units layout pace)
     set(dir "${RESULTS}/${layout}-${units}-${pace}")
     if(NOT VERIFY_ONLY)
         execute_process(
-            COMMAND "${bench}" --scenario March --units "${units}" --seed 42 --hz 20
+            COMMAND "${BENCH}" --scenario March --units "${units}" --seed 42 --hz 20
                     --warmup-ticks 200 --ticks 2400 --runs 3 --pace "${pace}"
                     --layout "${layout}" --output "${dir}"
             COMMAND_ERROR_IS_FATAL ANY
         )
-        file(SHA256 "${bench}" checksum)
+        file(SHA256 "${BENCH}" checksum)
+        if(NOT checksum STREQUAL matrix_hash)
+            message(FATAL_ERROR "Benchmark executable changed during ${dir}")
+        endif()
         file(WRITE "${dir}/AceBench.sha256" "${checksum}\n")
         if(DEFINED REFERENCE_PC)
             configure_file("${REFERENCE_PC}" "${dir}/ReferencePC.md" COPYONLY)

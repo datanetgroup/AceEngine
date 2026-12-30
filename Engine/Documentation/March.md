@@ -29,6 +29,13 @@ Run the [matrix script](../Build/MarchMatrix.cmake) after building Release. Reco
 cmake -P Engine/Build/MarchMatrix.cmake
 ```
 
+To test the Release benchmark built against an [installed SDK](InstalledEngine.md#ship-workshop-and-build-sandboxrts), pass its path explicitly. Use the same `-DBENCH` option for the [navigation matrix](Navigation.md). Both scripts check that the executable stays the same throughout the run.
+
+```powershell
+$bench = Join-Path $pass 'Binaries/Windows/Release/Headless/NoTests/AceBench.exe'
+cmake "-DBENCH=$bench" -P Engine/Build/MarchMatrix.cmake
+```
+
 The script runs the 50,000, 75,000, 10,000 and 1,000 unit cases sequentially at real-time pace. Allow 26 minutes plus the unpaced comparison runs. The latter repeat all four sizes at both spacings with waiting disabled. They isolate density costs from pacing effects. Use the same power plan and avoid concurrent builds or other benchmarks.
 
 To recheck an existing matrix, supply the directory printed at the start of the script.

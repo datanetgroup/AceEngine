@@ -286,10 +286,13 @@ Use Unreal Editor as a workflow reference. A designer should be able to find an 
 - [x] **E10.2 · Create.** Offer a blank 3D project and editable copies of the bundled examples. Show the selected engine, destination and toolchain. Validate names and occupied paths before creating anything. Keep the SDK read-only.
 - [x] **E10.3 · Open Editor.** Build the selected project's editor when needed. Show the current operation, compiler output and a retry path. Start the matching executable only after success. An unchanged build should have zero compile and link actions.
 - [x] **E10.4 · Manage.** Show enabled and available plugins. Enable or disable them with dependency diagnostics. Repair associations after moving an SDK. Preview version changes and upgrade into a separate copy with a report and backups.
+- [x] **E10.5 · Install a published SDK.** Discover Windows x64 versions from GitHub Releases. Verify the download size, digest and installed file inventory before making the SDK available. Keep patch versions side by side and preserve existing project links.
 
 **Exit** — From a copied SDK, use only the Hub to create a project in a path containing spaces, open its editor, close and reopen from Recents. Recover from a missing compiler and an unavailable plugin. Verify that a failed build never launches a stale executable and a failed upgrade leaves the source project intact.
 
 **Verified on 2026-12-19** — The [Windows checks](Building.md#build-and-test-ace-hub) used a relocated SDK, a fresh external project and a hidden Hub window. Creating a project with a missing compiler left it available for retry. The editor launched offscreen after repair and reopening ran zero build actions. The test exercised plugin changes, preview loading, a stale link and a 0.3 to 0.4 upgrade with a failed first attempt. The SDK inventory still matched. Testing on a separate PC remains open.
+
+**Release checks on 2026-12-30** — The standalone Hub reached the public feed, which had no installable SDKs yet. The local release fixture covered cancellation, failed refresh, invalid ZIPs, inventory failures, restart and side-by-side 0.4.0 and 0.4.1 installations. The [release procedure](Releases.md) also tests the actual SDK ZIP offline. Confirm the public download after publishing the first release.
 
 ### E11 — Editor workspace and visual classes
 

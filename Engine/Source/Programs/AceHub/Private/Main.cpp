@@ -1,4 +1,5 @@
 #include "Window.h"
+#include "Releases.h"
 
 #include <iostream>
 #include <shellapi.h>
@@ -61,19 +62,33 @@ int WINAPI WinMain(HINSTANCE, HINSTANCE, LPSTR, int show)
         return 1;
     const std::vector<std::wstring> args(raw + 1, raw + count);
     LocalFree(raw);
-    const bool check = !args.empty() && (args.front() == L"--check-hub" || args.front() == L"--check-sdk");
+    const bool live = args.size() == 1 && args.front() == L"--check-releases";
+    const bool offline = !args.empty() && args.front() == L"--check-downloads";
+    const bool check = live || offline || (!args.empty() && (args.front() == L"--check-hub" || args.front() == L"--check-sdk"));
     try
     {
+        if (live)
+        {
+            Transfer transfer;
+            const auto releases = ListReleases(transfer);
+            std::cout << releases.size() << " installable Windows x64 releases\n";
+            for (const auto& release : releases)
+                std::cout << release.tag << "  " << release.FileName() << "  " << release.bytes << " bytes\n";
+            return 0;
+        }
         Services services;
         if (check)
         {
-            if (args.size() != 2)
-                throw std::runtime_error("Use --check-hub NEW_DIR or --check-sdk NEW_DIR.");
+            if (args.size() != (offline ? 3u : 2u))
+                throw std::runtime_error("Use --check-hub NEW_DIR, --check-sdk NEW_DIR or --check-downloads NEW_DIR FEED.");
             const auto directory = fs::absolute(args[1]).lexically_normal();
             if (!fs::create_directories(directory))
                 throw std::runtime_error("Choose a new test directory.");
-            Window test(directory / "Settings", Executable(), directory / "My Projects");
-            test.Check(directory, args.front() == L"--check-sdk");
+            Window test(directory / "Settings", offline ? directory / "AceHub.exe" : Executable(), directory / "My Projects");
+            if (offline)
+                test.CheckDownloads(directory, fs::absolute(args[2]));
+            else
+                test.Check(directory, args.front() == L"--check-sdk");
             return 0;
         }
         if (args.size() > 1)

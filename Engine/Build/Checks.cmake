@@ -6,6 +6,8 @@ add_test(NAME AceBuild.Dependencies COMMAND "${CMAKE_COMMAND}" "-DTOOL=${ACE_HOS
 if(ACE_HUB_TOOL)
     add_test(NAME AceHub.Workspace COMMAND "${CMAKE_COMMAND}" "-DHUB=${ACE_HUB_TOOL}"
         -P "${ACE_ROOT}/Engine/Source/Programs/AceHub/Tests/Workspace.cmake")
+    add_test(NAME AceHub.Releases COMMAND "${CMAKE_COMMAND}" "-DHUB=${ACE_HUB_TOOL}"
+        -P "${ACE_ROOT}/Engine/Source/Programs/AceHub/Tests/Releases.cmake")
 endif()
 if(TARGET AceLauncher)
     add_test(NAME Projects.Description COMMAND AceLauncher --describe)

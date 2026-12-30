@@ -13,6 +13,7 @@ add_executable(AceBuild
     Private/Layout.cpp
     Private/Process.cpp
     Private/Digest.cpp
+    Private/Installation.cpp
     Private/Native.cpp
     Private/Package.cpp
     Private/Distribution.cpp
@@ -24,6 +25,10 @@ add_executable(AceBuild
     ../../Runtime/Core/Private/Path.cpp
     ../../Runtime/Projects/Private/Descriptor.cpp
 )
+option(ACE_PORTABLE_SDK "Omit build-machine tool paths from public SDK binaries" OFF)
+if(ACE_PORTABLE_SDK AND (NOT MINGW OR NOT CMAKE_SIZEOF_VOID_P EQUAL 8))
+    message(FATAL_ERROR "The public SDK requires 64-bit MinGW")
+endif()
 configure_file(Private/Toolchain.h.in Generated/Toolchain.h @ONLY)
 target_include_directories(AceBuild PRIVATE ../../Runtime/Core/Public ../../Runtime/Projects/Public
     "${CMAKE_CURRENT_BINARY_DIR}/Generated")

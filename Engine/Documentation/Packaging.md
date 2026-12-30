@@ -72,7 +72,9 @@ $orders = Join-Path $env:TEMP "Beacon-$([guid]::NewGuid()).aceorders"
 
 ## Content and code boundaries
 
-`cook` on the project selects `Map` (default), `Scene` or `Rule`. Maps copy the startup map. Scene and rule projects provide an editor binding, invoke `AceEditor --cook` without opening a window, and export an `.acescene` with compiled graphs or a sibling `.acecode` for the game. A `catalog` under `Engine/` or the project's `Content/` is cooked to `Gallery.acepack` beside the startup level. AceCook reuses its content cache across packages. Unreferenced textures, the import recipes, editable graphs and local settings stay outside the runtime folder.
+`cook` on the project selects `Map` (default), `Scene` or `Rule`. Maps copy the startup map. Scene and rule projects provide an editor binding, invoke `AceEditor --cook` without opening a window, and export an `.acescene` with compiled graphs or a sibling `.acecode` for the game. A `catalog` under `Engine/` or the project's `Content/` is cooked to `Gallery.acepack` beside the startup level. Unreferenced textures, the import recipes, editable graphs and local settings stay outside the runtime folder.
+
+AceBuild keeps the asset cache in `Intermediate/AceCache/Cook` under the external project or under `Engine` for a checkout build. Plugin and game catalogs can reuse the same content across packages. The shorter path leaves room for the full cache key and temporary file name on Windows. The first package after switching from a build with a per-target cache recooks its assets.
 
 A scene can also reference [project assets](ContentBrowser.md) in `Content/Assets`. The scene cook includes referenced models and their texture dependencies in `Gallery.acepack`. The cook also resolves [visual class links](VisualClasses.md) with the latest saved parent defaults before collecting referenced assets. A missing class blocks the cook. Editable class files stay in the project. Only the selected scene ships. A missing referenced asset prevents publication.
 

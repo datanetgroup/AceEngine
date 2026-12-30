@@ -66,6 +66,7 @@ namespace Ace::Hub
 
     Window::~Window()
     {
+        transfer.cancelled = true;
         if (handle && IsWindow(handle))
             DestroyWindow(handle);
         DeleteObject(font);
@@ -384,13 +385,19 @@ namespace Ace::Hub
             return 0;
         }
         case WM_TIMER:
-            Poll();
+            if (wParam == 2)
+                PollRelease();
+            else
+                Poll();
             return 0;
         case WM_CLOSE:
             if (runner.Busy())
                 closeAfter = Confirm(L"AceBuild is running. Close Ace Hub after the operation finishes?");
             else
+            {
+                transfer.cancelled = true;
                 DestroyWindow(handle);
+            }
             return 0;
         case WM_DESTROY:
             PostQuitMessage(0);

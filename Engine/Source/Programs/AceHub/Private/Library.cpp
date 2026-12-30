@@ -108,9 +108,8 @@ namespace Ace::Hub
         Engine Describe(const fs::path& root, const fs::path& host, bool installed)
         {
             Engine engine{root, host, {}, installed};
-            std::ifstream version(root / "Engine/Build/Version.txt");
-            if (!(version >> engine.version) || engine.version.find_first_not_of("0123456789.") != std::string::npos
-                || std::ranges::count(engine.version, '.') != 2 || !File(engine.host))
+            engine.version = Build::EngineVersion(root);
+            if (!File(engine.host))
                 throw std::runtime_error("Choose an Ace installation with Engine/Build/Version.txt and Bin/AceBuild.exe.");
             if (installed)
             {
@@ -271,7 +270,7 @@ namespace Ace::Hub
         }
         for (const auto& root : settings.installed)
             tryInstall(root);
-        for (const auto& root : Children(directory.parent_path() / "Engines"))
+        for (const auto& root : Children(EnginesFolder()))
             tryInstall(root);
         for (size_t i = 0; i < engines.size(); ++i)
             if (Same(settings.preferred, engines[i].root))

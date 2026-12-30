@@ -497,21 +497,6 @@ namespace Ace::Build
         };
     }
 
-    bool IsVersion(std::string_view value, int dots)
-    {
-        return std::ranges::count(value, '.') == dots && !value.starts_with('.') && !value.ends_with('.')
-            && value.find("..") == value.npos && value.find_first_not_of("0123456789.") == value.npos;
-    }
-
-    std::string EngineVersion(const fs::path& root)
-    {
-        std::ifstream stream(root / "Engine/Build/Version.txt");
-        std::string version, extra;
-        if (!(stream >> version) || stream >> extra || !IsVersion(version, 2))
-            throw std::runtime_error("Expected engine major.minor.patch under " + root.string());
-        return version;
-    }
-
     Names Module::Dependencies() const
     {
         Names result = exports;

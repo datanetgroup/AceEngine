@@ -19,6 +19,8 @@ set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS
     "${ACE_BUILD_SOURCE}/Private/Ninja.cpp"
     "${ACE_BUILD_SOURCE}/Private/Process.cpp"
     "${ACE_BUILD_SOURCE}/Private/Digest.cpp"
+    "${ACE_BUILD_SOURCE}/Private/Installation.h"
+    "${ACE_BUILD_SOURCE}/Private/Installation.cpp"
     "${ACE_BUILD_SOURCE}/Private/Native.cpp"
     "${ACE_BUILD_SOURCE}/Private/Package.cpp"
     "${ACE_BUILD_SOURCE}/Private/Distribution.h"
@@ -37,7 +39,9 @@ if(WIN32 AND ACE_BUILD_CLIENT)
     file(GLOB hub_inputs CONFIGURE_DEPENDS "${ACE_BUILD_SOURCE}/../AceHub/Private/*.cpp"
         "${ACE_BUILD_SOURCE}/../AceHub/Private/*.h" "${ACE_BUILD_SOURCE}/../AceHub/Tests/*.cpp")
     set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS
-        "${ACE_BUILD_SOURCE}/../AceHub/CMakeLists.txt" ${hub_inputs})
+        "${ACE_BUILD_SOURCE}/../AceHub/CMakeLists.txt" ${hub_inputs}
+        "${PROJECT_SOURCE_DIR}/Engine/Source/Developer/AssetTools/Private/Json.h"
+        "${PROJECT_SOURCE_DIR}/Engine/Source/Developer/AssetTools/Private/Json.cpp")
 endif()
 
 if(CMAKE_GENERATOR STREQUAL "Ninja")

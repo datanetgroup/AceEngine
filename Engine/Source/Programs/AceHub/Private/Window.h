@@ -1,17 +1,21 @@
 #pragma once
 
 #include "Canvas.h"
+#include "Releases.h"
 #include "Tasks.h"
+
+#include <functional>
+#include <future>
 
 namespace Ace::Hub
 {
-    enum class Page { Projects, Create, Engines, Plugins, Log };
+    enum class Page { Projects, Create, Engines, Available, Plugins, Log };
 
     enum class Command
     {
         None, Page, New, Browse, Select, Template, Folder, Create, Open, ShowFolder, Forget, Link, Upgrade,
         Engine, AddEngine, Verify, Compiler, ResetCompiler, TogglePlugin, AddPlugin, Retry, Logs,
-        Edit, ScrollUp, ScrollDown, Previous, More
+        Edit, ScrollUp, ScrollDown, Previous, More, Installed, ListReleases, Install, Cancel
     };
 
     struct Control
@@ -43,6 +47,7 @@ namespace Ace::Hub
         Window& operator=(const Window&) = delete;
         int Show(int show, const fs::path& project);
         void Check(const fs::path& directory, bool integration);
+        void CheckDownloads(const fs::path& directory, const fs::path& feed);
 
     private:
         static LRESULT CALLBACK Dispatch(HWND handle, UINT message, WPARAM wParam, LPARAM lParam);
@@ -53,6 +58,7 @@ namespace Ace::Hub
         void ProjectsView(Canvas& canvas);
         void CreateView(Canvas& canvas);
         void EnginesView(Canvas& canvas);
+        void AvailableView(Canvas& canvas);
         void PluginsView(Canvas& canvas);
         void LogView(Canvas& canvas);
         void Templates(Canvas& canvas, int y);
@@ -66,6 +72,11 @@ namespace Ace::Hub
         void Invoke(Control item);
         void Start(const Request& request);
         void Poll();
+        void FetchReleases();
+        void Install(const Release& release);
+        void PollRelease();
+        bool Transferring() const { return listing.valid() || installing.valid(); }
+        std::wstring TransferStatus() const;
         void Import(const fs::path& file);
         void Refresh(const fs::path& prefer = {});
         void Scroll(int delta);
@@ -87,6 +98,15 @@ namespace Ace::Hub
         Library library;
         Runner runner;
         Request retry;
+        Releases releases;
+        std::function<Releases(Transfer&)> listVersions{ListReleases};
+        Download downloadFile{DownloadRelease};
+        Release download;
+        Transfer transfer;
+        std::future<Releases> listing;
+        std::future<fs::path> installing;
+        bool listed{};
+        std::wstring releaseError;
         Page page{};
         std::vector<Tile> tiles;
         Paths examples;

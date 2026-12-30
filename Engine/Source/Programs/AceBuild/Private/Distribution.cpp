@@ -1,4 +1,5 @@
 #include "Distribution.h"
+#include "Installation.h"
 #include "Toolchain.h"
 #include <Core/Path.h>
 
@@ -49,7 +50,7 @@ namespace Ace::Build
             }
             if (!fs::is_regular_file(Tools::Compiler) || !fs::is_regular_file(Tools::Linker))
                 throw std::runtime_error("Set ACE_MINGW_BIN to the matching MinGW " + std::string(Tools::Version)
-                    + " bin directory. Cannot use " + Tools::Compiler);
+                    + " bin directory." + (Tools::Compiler.empty() ? "" : " Cannot use " + Tools::Compiler));
         }
 
         std::string CompilerLabel()
@@ -59,41 +60,16 @@ namespace Ace::Build
 
         std::ifstream Header(const fs::path& root, bool checkToolchain)
         {
-            std::ifstream input(root / Manifest);
-            std::string header, version, compiler;
-            if (!std::getline(input, header) || header != "AceInstall 1" || !std::getline(input, version)
-                || version != EngineVersion(root) || !std::getline(input, compiler) || compiler.empty())
-                throw std::runtime_error("Missing or incompatible Ace.install under " + root.string());
             if (checkToolchain)
                 SelectCompiler();
-            const auto label = CompilerLabel();
-            if (!compiler.starts_with(label) || !IsDigest(compiler.substr(label.size()))
-                || (checkToolchain && compiler != label + Fingerprint()))
-                throw std::runtime_error("Incompatible compiler for " + version + ". Expected " + compiler
-                    + ". Set ACE_MINGW_BIN to the matching toolchain");
-            return input;
-        }
-
-        std::map<std::string, fs::path> Files(const fs::path& root)
-        {
-            std::map<std::string, fs::path> files;
-            for (const auto& entry : fs::recursive_directory_iterator(root))
-            {
-                const auto& file = entry.path();
-                const auto relative = file.lexically_relative(root);
-                if (entry.is_symlink() || (!entry.is_regular_file() && !entry.is_directory()))
-                    throw std::runtime_error("Unexpected installation entry " + file.string());
-                if (entry.is_regular_file() && relative != Manifest)
-                    files.emplace(relative.generic_string(), file);
-            }
-            return files;
+            return OpenInventory(root, CompilerLabel(), checkToolchain ? Fingerprint() : std::string{});
         }
 
         void SaveManifest(const fs::path& directory)
         {
             std::ostringstream data;
             data << "AceInstall 1\n" << EngineVersion(directory) << '\n' << CompilerLabel() << Fingerprint() << '\n';
-            for (const auto& [relative, file] : Files(directory))
+            for (const auto& [relative, file] : InstalledFiles(directory))
                 data << HashFile(file) << ' ' << std::quoted(relative) << '\n';
             WriteChanged(directory / Manifest, data.str());
         }
@@ -123,6 +99,14 @@ namespace Ace::Build
         {
             auto build = options;
             auto& request = build.request;
+#if ACE_PORTABLE_SDK
+            // Keep debug symbols useful without distributing local checkout
+            // or compiler directory names inside the static libraries.
+            const auto compiler = fs::path(Tools::Compiler).parent_path().parent_path();
+            build.flags.push_back("-ffile-prefix-map=" + request.root.generic_string() + "=AceEngine");
+            build.flags.push_back("-ffile-prefix-map=" + compiler.generic_string() + "=MinGW");
+            build.flags.push_back("-ffile-prefix-map=" + compiler.string() + "=MinGW");
+#endif
             const auto base = request.root / "Engine/Intermediate";
             for (const std::string profile : {"Debug", "Release", "Shipping"})
             {
@@ -236,7 +220,10 @@ namespace Ace::Build
                 throw std::runtime_error("Choose a project and output outside the engine installation");
             if (request.external.empty() && action != "new" && action != "example")
                 throw std::invalid_argument("Select an external .aceproject or copy an example with example --output DIR");
-            Header(request.root, action == "build" || action == "generate" || action == "package");
+            // Native clean reconstructs the same plan, including staged runtime
+            // DLLs. A portable host has no compiler path until it is selected.
+            const bool needsPlan = action == "build" || action == "generate" || action == "package" || action == "clean";
+            Header(request.root, needsPlan);
             if (HashFile(options.executable) != HashFile(request.root / "Bin/AceBuild.exe"))
                 throw std::runtime_error("Incompatible AceBuild. Use " + (request.root / "Bin/AceBuild.exe").string());
         }
@@ -244,25 +231,7 @@ namespace Ace::Build
 
     void VerifyInstallation(const fs::path& directory)
     {
-        auto input = Header(directory, false);
-        auto files = Files(directory);
-        const auto count = files.size();
-        for (const auto* required : {"Bin/AceBuild.exe", "Bin/AceReflect.exe", "Engine/Build/Version.txt",
-                                     "Engine/Config/BaseEngine.ini", "Engine/Libraries/Windows/Debug/Modules/libCore.a"})
-            if (!files.contains(required))
-                throw std::runtime_error("Missing installed file " + std::string(required));
-        for (std::string line; std::getline(input, line);)
-        {
-            std::istringstream parser(line);
-            std::string digest, name, extra;
-            if (!(parser >> digest >> std::quoted(name)) || parser >> extra || !IsDigest(digest))
-                throw std::runtime_error("Malformed Ace.install file record");
-            const auto entry = files.extract(name);
-            if (!entry || HashFile(entry.mapped()) != digest)
-                throw std::runtime_error("Missing, duplicate or changed installed file " + name);
-        }
-        if (!input.eof() || !files.empty())
-            throw std::runtime_error("Incomplete installation inventory or unlisted files");
+        const auto count = VerifyInventory(directory, Header(directory, false));
         std::cout << "Verified Ace " << EngineVersion(directory) << ", " << count << " installed files\n";
     }
 
@@ -286,7 +255,12 @@ namespace Ace::Build
             Copy(options.executable.parent_path() / name, stage / "Bin" / name);
         const auto hub = options.executable.parent_path() / "AceHub.exe";
         if (fs::is_regular_file(hub))
+        {
             Copy(hub, stage / "Bin/AceHub.exe");
+            const auto notice = fs::path(Tools::Compiler).parent_path().parent_path() / "share/licenses/zlib/LICENSE";
+            if (fs::is_regular_file(notice))
+                Copy(notice, stage / "Licenses/zlib/LICENSE");
+        }
         for (const auto* dll : {"libgcc_s_seh-1.dll", "libstdc++-6.dll", "libwinpthread-1.dll"})
             Copy(fs::path(Tools::Compiler).parent_path() / dll, stage / "Bin" / dll);
         CopyRuntimeNotices(stage);

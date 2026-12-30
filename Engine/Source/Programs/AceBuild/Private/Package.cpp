@@ -296,13 +296,16 @@ namespace Ace::Build
                 Copy(source / "Config/DefaultEngine.ini", game / "Config/DefaultEngine.ini");
                 WriteChanged(runtime / graph.descriptor, Descriptor(project, startup));
                 const auto cooker = (host.binaries / "AceCook.exe").generic_string();
+                // Cache keys already include the input, recipe and converter.
+                // Keep their 64-character names and temporary suffixes out of
+                // the deep platform/configuration/target directory on Windows.
+                const auto cookCache = (paths.cache.parent_path() / "Cook").generic_string();
                 unsigned catalogIndex{};
                 for (const auto& [relative, file] : graph.resources)
                 {
                     if (file.extension() == ".acecatalog")
                         Command("Plugin-" + std::to_string(++catalogIndex), {cooker, file.generic_string(),
-                            "--out", (game / relative).generic_string(), "--cache",
-                            (paths.intermediate / "Cook").generic_string()});
+                            "--out", (game / relative).generic_string(), "--cache", cookCache});
                     else
                         Copy(file, game / relative);
                 }
@@ -324,8 +327,7 @@ namespace Ace::Build
                     const fs::path path(project.catalog);
                     const auto catalog = (*path.begin() == "Engine" ? root : source) / path;
                     Command("Assets", {cooker, catalog.generic_string(), "--out",
-                        (scene.parent_path() / "Gallery.acepack").generic_string(), "--cache",
-                        (paths.intermediate / "Cook").generic_string()});
+                        (scene.parent_path() / "Gallery.acepack").generic_string(), "--cache", cookCache});
                 }
                 if (project.cook != "Map")
                 {

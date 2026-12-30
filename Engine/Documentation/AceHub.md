@@ -2,9 +2,18 @@
 
 [Editor workspace](EditorWorkspace.md) · [Installed engine](InstalledEngine.md) · [Compatibility](InstalledEngine.md#compatibility) · [Project plugins](PluginAPI.md)
 
-Open **Bin/AceHub.exe** in a Windows SDK that includes Hub. With a built checkout, open **Engine/Binaries/Windows/windows-debug/AceHub.exe**. In the editor, press **Ctrl+P** and choose **Open Ace Hub** to return with the current project selected. Hub starts the appropriate editor for each project.
+Download the standalone Hub from [Ace Engine releases](https://github.com/datanetgroup/AceEngine/releases) or open **Bin/AceHub.exe** in a Windows SDK that includes Hub. With a built checkout, open **Engine/Binaries/Windows/windows-debug/AceHub.exe**. In the editor, press **Ctrl+P** and choose **Open Ace Hub** to return with the current project selected.
 
 ![Ace Hub showing the three project templates in an installed engine](Images/AceHub.png)
+
+## Install an engine
+
+1. Extract the entire `AceHub-<version>-Windows-x64.zip` to a folder you can keep. Start **AceHub.exe** beside its DLLs. You can install an engine without a GitHub account or compiler.
+2. Select **Engines → Available engines**. Opening this tab checks public GitHub releases. **Refresh** checks again. Choose **Install** next to the version you want. Hub checks the size, SHA-256 digest, SDK version and installed file inventory before it adds the engine. **Cancel** discards the partial download.
+3. Hub installs each version under `%LOCALAPPDATA%\Ace\Engines\<version>`. The first SDK becomes active. Installing 0.4.1 next to 0.4.0 keeps 0.4.0 selected until you choose **Use engine**. Existing project links stay in place. To switch a compatible project, first choose the desired SDK and then **Repair link** on the project.
+4. Before building a project, use **Engines → Installed → Choose bin**. The 0.4.0 build uses the 64-bit MinGW GCC 15.2.0 toolchain bundled with CLion 2026.2.1. Choose its `bin\mingw\bin` folder containing `c++.exe` and `ld.exe`. AceBuild checks the exact compiler and runtime files. The compiler is a separate installation.
+
+The Hub lists stable releases with a matching Windows x64 SDK. A tag alone does not provide an installable engine. If GitHub is unavailable or rate-limits a request, use **Installed** to work offline and try **Refresh** later. You can also extract the SDK ZIP yourself and choose **Add engine** on its `Ace-<version>` folder. Hub never overwrites an existing installation.
 
 ## First project
 
@@ -27,9 +36,9 @@ Use **Browse**, drop an `.aceproject` on Hub or pass the descriptor as the singl
 
 ## Engines and compilers
 
-Under **Engines**, select an installation or choose **Add engine** and browse to its folder containing `Ace.install`. **Verify SDK** checks file hashes and reports unexpected files. Keep projects, saves and extra files outside the installation. Hub also discovers installations under `%LOCALAPPDATA%\Ace\Engines`. The source build can find SDKs under `Engine/Saved/AceHub` and `Engine/Saved/Distribution`.
+Under **Engines → Installed**, select an installation or choose **Add engine** and browse to its folder containing `Ace.install`. **Verify SDK** checks file hashes and reports unexpected files. Keep projects, saves and extra files outside the installation. Hub also discovers installations under `%LOCALAPPDATA%\Ace\Engines`. The source build can find SDKs under `Engine/Saved/AceHub` and `Engine/Saved/Distribution`.
 
-For installed builds, choose **Choose bin** to select the matching MinGW directory containing `c++.exe` and `ld.exe`. Reset uses the inherited `ACE_MINGW_BIN` or the original compiler path. The selection applies to Hub and its children. The source checkout uses its bootstrap compiler.
+**Reset** clears the compiler selection. The standalone Hub can use a directory supplied through `ACE_MINGW_BIN`. Locally built copies can also use their original compiler path. The selection applies to Hub and its children. The source checkout uses its bootstrap compiler.
 
 If a build fails, fix the reported input and select **Retry**. When creation succeeded and compilation failed, Retry builds the existing project. Hub keeps failed tasks on the log screen and does not start a previous editor binary.
 
