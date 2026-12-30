@@ -6,7 +6,9 @@ A modular C++20 3D engine in development for Windows PC. The [engine roadmap](En
 
 ## Open Ace Hub
 
-For [Ace Engine 0.4.0](Engine/Documentation/Releases/0.4.0.md) on Windows x64, download `AceHub-0.4.0-Windows-x64.zip` from [GitHub Releases](https://github.com/datanetgroup/AceEngine/releases). Extract the entire folder and open **AceHub.exe**. Choose **Engines → Available engines → Install**. Each SDK has its own folder, so you can keep several versions. Project builds require the matching MinGW GCC 15.2.0 toolchain from CLion 2026.2.1. Select it under **Engines → Installed → Choose bin**. See [getting started with Ace Hub](Engine/Documentation/AceHub.md).
+Download [Ace Hub for Windows x64](https://github.com/datanetgroup/AceEngine/releases/download/0.4.0/AceHub-0.4.0-Windows-x64.zip) from the [0.4.0 Beta release](https://github.com/datanetgroup/AceEngine/releases/tag/0.4.0). Extract the entire folder and open **AceHub.exe**. Choose **Engines → Available engines** and click **Install** beside **Ace 0.4.0**. The **Beta** badge marks prereleases. Each SDK has its own folder, so you can keep several versions.
+
+Project builds require the matching MinGW GCC 15.2.0 toolchain from CLion 2026.2.1. Select it under **Engines → Installed → Choose bin**. See the [release notes](Engine/Documentation/Releases/0.4.0.md) and [getting started with Ace Hub](Engine/Documentation/AceHub.md).
 
 You can also open **Bin/AceHub.exe** in an installed SDK, or **Engine/Binaries/Windows/windows-debug/AceHub.exe** in a built checkout. Choose **Blank 3D** to start a new project or select an existing one and click **Open editor**. Hub builds the project and shows compiler output in the same window.
 

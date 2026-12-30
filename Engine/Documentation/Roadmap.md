@@ -292,7 +292,9 @@ Use Unreal Editor as a workflow reference. A designer should be able to find an 
 
 **Verified on 2026-12-19** — The [Windows checks](Building.md#build-and-test-ace-hub) used a relocated SDK, a fresh external project and a hidden Hub window. Creating a project with a missing compiler left it available for retry. The editor launched offscreen after repair and reopening ran zero build actions. The test exercised plugin changes, preview loading, a stale link and a 0.3 to 0.4 upgrade with a failed first attempt. The SDK inventory still matched. Testing on a separate PC remains open.
 
-**Release checks on 2026-12-30** — The standalone Hub reached the public feed, which had no installable SDKs yet. The local release fixture covered cancellation, failed refresh, invalid ZIPs, inventory failures, restart and side-by-side 0.4.0 and 0.4.1 installations. The [release procedure](Releases.md) also tests the actual SDK ZIP offline. Confirm the public download after publishing the first release.
+**Release checks on 2026-12-30** — The standalone Hub downloaded from the [0.4.0 prerelease](https://github.com/datanetgroup/AceEngine/releases/tag/0.4.0) listed **Ace 0.4.0** as **Beta**. The [live install check](Releases.md#discovery-and-troubleshooting) used the Install button in an isolated library, matched the public ZIP digest and reopened the library with the SDK selected. The installed Hub built a blank project, opened its editor and reopened it from Recents with zero build actions. AceBuild verified all 271 installed files before and after the editor test.
+
+The offline checks covered mixed stable and Beta releases, cancellation, failed refresh, invalid ZIPs, inventory failures and side-by-side 0.4.0 and 0.4.1 installations.
 
 ### E11 — Editor workspace and visual classes
 

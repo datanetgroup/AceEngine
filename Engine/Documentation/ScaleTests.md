@@ -2,7 +2,9 @@
 
 [Overview](../../README.md) · [Roadmap](Roadmap.md) · [Architecture](Architecture.md)
 
-**M2 measured the headless March workload.** See the [original baseline](Benchmarks/March-20261214.md) and [M2.5 comparison](Benchmarks/March-20261215.md). The [navigation protocol](Navigation.md) covers the separate Crossing and Blockade trials. The [interactive range](SandboxRTS.md) also checks camera independence. Gameplay and packaged rendering budgets remain targets. The final acceptance test repeats the workload in a playable, packaged game. Report the two results separately.
+**The [Ace 0.4.0 installed SDK](Benchmarks/Release-0.4.0.md) met the 50,000-unit headless budgets** in March, Crossing and Blockade. Each scenario ran three times. All three late ticks recovered on the following tick. The 75,000-unit navigation trials exposed timing limits. Gameplay and packaged rendering remain separate targets.
+
+See the [original March baseline](Benchmarks/March-20261214.md), [M2.5 comparison](Benchmarks/March-20261215.md) and [navigation protocol](Navigation.md). The [interactive range](SandboxRTS.md) also checks camera independence. The final acceptance test repeats the workload in a playable, packaged game. Report the two results separately.
 
 ## What counts
 
