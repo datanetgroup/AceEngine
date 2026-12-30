@@ -292,23 +292,33 @@ namespace Ace::Hub
                 Empty(c, area, L"Could not refresh releases", releaseError);
             else
                 Empty(c, area, L"No Windows SDKs published yet",
-                    L"Stable releases with a matching SDK ZIP will appear here. Choose Refresh to check again.");
+                    L"Stable and Beta releases appear once the Windows SDK ZIP is uploaded. Choose Refresh to check again.");
         }
+        const auto stable = std::ranges::find(releases, false, &Release::prerelease);
         for (size_t i = first; i < (std::min)(total, first + shown); ++i)
         {
             const auto& sdk = releases[i];
+            const bool latest = i == static_cast<size_t>(stable - releases.begin());
+            const bool primary = latest || (stable == releases.end() && !i);
             const int y = 141 + static_cast<int>(i - first) * 82;
             const auto path = library.EnginesFolder() / sdk.version;
             const auto it = std::ranges::find(library.engines, path, &Engine::root);
             const bool busy = installing.valid() && sdk.version == download.version;
             c.Fill({Left, y, span, 72}, busy ? Palette::Selected : Rail, 8, busy ? Accent : Border);
-            c.Glyph(Icon::Engines, Left + 20, y + 26, !i || busy ? Accent : Secondary);
-            c.Text(L"Ace " + Display(sdk.version), {Left + 54, y + 7, span - 213, 28}, 16, Text, true);
+            c.Glyph(Icon::Engines, Left + 20, y + 26, primary || busy ? Accent : Secondary);
+            if (sdk.prerelease)
+            {
+                const Box badge{right - 227, y + 23, 60, 26};
+                c.Fill(badge, Card, 7, Issue);
+                c.Text(L"Beta", badge, 13, Issue, true, true);
+            }
+            const int labelWidth = span - (sdk.prerelease ? 294 : 214);
+            c.Text(L"Ace " + Display(sdk.version), {Left + 54, y + 7, labelWidth, 28}, 16, Text, true);
             const auto size = (static_cast<unsigned long long>(sdk.bytes) * 10 + 524288) / 1048576;
             const auto sizeLabel = size ? std::to_wstring(size / 10) + L"." + std::to_wstring(size % 10) + L" MiB"
                 : std::to_wstring((sdk.bytes + 1023) / 1024) + L" KiB";
-            const auto description = L"Windows x64    /    " + sizeLabel + (i ? L"" : L"    /    Latest stable");
-            c.Text(description, {Left + 54, y + 36, span - 214, 22}, 13, Secondary);
+            const auto description = L"Windows x64    /    " + sizeLabel + (latest ? L"    /    Latest stable" : L"");
+            c.Text(description, {Left + 54, y + 36, labelWidth, 22}, 13, Secondary);
             const Box action{right - 146, y + 17, 128, 38};
             if (it != library.engines.end())
             {
@@ -319,7 +329,7 @@ namespace Ace::Hub
                     Button(c, action, Command::Engine, L"Use engine", Icon::Check, false, index);
             }
             else if (!Transferring())
-                Button(c, action, Command::Install, L"Install", Icon::Add, !i, i);
+                Button(c, action, Command::Install, L"Install", Icon::Add, primary, i);
             else if (busy)
                 c.Text(L"Installing...", action, 14, Accent, true, true);
         }

@@ -49,9 +49,10 @@ namespace Ace::Hub
         {
             const auto draft = std::get_if<bool>(&item.At("draft").value);
             const auto preview = std::get_if<bool>(&item.At("prerelease").value);
-            if (!draft || *draft || !preview || *preview)
+            if (!draft || *draft || !preview)
                 return {};
             Release result;
+            result.prerelease = *preview;
             result.tag = item.At("tag_name").String();
             result.version = result.tag.substr(result.tag.starts_with('v') ? 1 : 0);
             if (!ParseVersion(result.version))
@@ -117,7 +118,9 @@ namespace Ace::Hub
                     const auto previous = std::ranges::find(releases, sdk->version, &Release::version);
                     if (previous == releases.end())
                         releases.push_back(std::move(*sdk));
-                    else if (sdk->tag.starts_with('v'))
+                    // Both tags share an install path. Prefer a stable SDK,
+                    // then the v-prefixed tag within the same channel.
+                    else if (previous->prerelease != sdk->prerelease ? !sdk->prerelease : sdk->tag.starts_with('v'))
                         *previous = std::move(*sdk);
                 }
             }

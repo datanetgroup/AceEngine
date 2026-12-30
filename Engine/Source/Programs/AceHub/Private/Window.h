@@ -45,9 +45,10 @@ namespace Ace::Hub
         ~Window();
         Window(const Window&) = delete;
         Window& operator=(const Window&) = delete;
-        int Show(int show, const fs::path& project);
+        int Show(int show, const fs::path& project, bool available = false);
         void Check(const fs::path& directory, bool integration);
         void CheckDownloads(const fs::path& directory, const fs::path& feed);
+        void CheckInstall(const fs::path& directory, const std::string& version);
 
     private:
         static LRESULT CALLBACK Dispatch(HWND handle, UINT message, WPARAM wParam, LPARAM lParam);
@@ -75,6 +76,7 @@ namespace Ace::Hub
         void FetchReleases();
         void Install(const Release& release);
         void PollRelease();
+        void WaitForRelease(bool expectFailure = false);
         bool Transferring() const { return listing.valid() || installing.valid(); }
         std::wstring TransferStatus() const;
         void Import(const fs::path& file);

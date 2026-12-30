@@ -13,7 +13,9 @@ Download the standalone Hub from [Ace Engine releases](https://github.com/datane
 3. Hub installs each version under `%LOCALAPPDATA%\Ace\Engines\<version>`. The first SDK becomes active. Installing 0.4.1 next to 0.4.0 keeps 0.4.0 selected until you choose **Use engine**. Existing project links stay in place. To switch a compatible project, first choose the desired SDK and then **Repair link** on the project.
 4. Before building a project, use **Engines → Installed → Choose bin**. The 0.4.0 build uses the 64-bit MinGW GCC 15.2.0 toolchain bundled with CLion 2026.2.1. Choose its `bin\mingw\bin` folder containing `c++.exe` and `ld.exe`. AceBuild checks the exact compiler and runtime files. The compiler is a separate installation.
 
-The Hub lists stable releases with a matching Windows x64 SDK. A tag alone does not provide an installable engine. If GitHub is unavailable or rate-limits a request, use **Installed** to work offline and try **Refresh** later. You can also extract the SDK ZIP yourself and choose **Add engine** on its `Ace-<version>` folder. Hub never overwrites an existing installation.
+The Hub lists stable releases and prereleases with a matching Windows x64 SDK. A **Beta** badge marks a prerelease. **Latest stable** identifies the newest stable SDK, even when a newer Beta is available. You can open this list directly with `AceHub.exe --available`.
+
+A tag alone does not provide an installable engine. If GitHub is unavailable or rate-limits a request, use **Installed** to work offline and try **Refresh** later. You can also extract the SDK ZIP yourself and choose **Add engine** on its `Ace-<version>` folder. Hub never overwrites an existing installation.
 
 ## First project
 

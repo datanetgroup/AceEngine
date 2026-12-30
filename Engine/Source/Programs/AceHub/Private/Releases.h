@@ -13,6 +13,7 @@ namespace Ace::Hub
     {
         std::string version, tag, digest;
         std::uint32_t bytes{};
+        bool prerelease{};
 
         std::string FileName() const;
     };

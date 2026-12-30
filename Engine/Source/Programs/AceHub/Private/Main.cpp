@@ -64,7 +64,8 @@ int WINAPI WinMain(HINSTANCE, HINSTANCE, LPSTR, int show)
     LocalFree(raw);
     const bool live = args.size() == 1 && args.front() == L"--check-releases";
     const bool offline = !args.empty() && args.front() == L"--check-downloads";
-    const bool check = live || offline || (!args.empty() && (args.front() == L"--check-hub" || args.front() == L"--check-sdk"));
+    const bool install = !args.empty() && args.front() == L"--check-install";
+    const bool check = live || offline || install || (!args.empty() && (args.front() == L"--check-hub" || args.front() == L"--check-sdk"));
     try
     {
         if (live)
@@ -73,28 +74,35 @@ int WINAPI WinMain(HINSTANCE, HINSTANCE, LPSTR, int show)
             const auto releases = ListReleases(transfer);
             std::cout << releases.size() << " installable Windows x64 releases\n";
             for (const auto& release : releases)
-                std::cout << release.tag << "  " << release.FileName() << "  " << release.bytes << " bytes\n";
+                std::cout << release.tag << (release.prerelease ? "  Beta  " : "  Stable  ")
+                    << release.FileName() << "  " << release.bytes << " bytes\n";
             return 0;
         }
         Services services;
         if (check)
         {
-            if (args.size() != (offline ? 3u : 2u))
-                throw std::runtime_error("Use --check-hub NEW_DIR, --check-sdk NEW_DIR or --check-downloads NEW_DIR FEED.");
+            if (args.size() != (offline || install ? 3u : 2u))
+                throw std::runtime_error("Use --check-hub NEW_DIR, --check-sdk NEW_DIR, "
+                    "--check-downloads NEW_DIR FEED or --check-install NEW_DIR VERSION.");
             const auto directory = fs::absolute(args[1]).lexically_normal();
             if (!fs::create_directories(directory))
                 throw std::runtime_error("Choose a new test directory.");
-            Window test(directory / "Settings", offline ? directory / "AceHub.exe" : Executable(), directory / "My Projects");
-            if (offline)
+            Window test(directory / "Settings", offline || install ? directory / "AceHub.exe" : Executable(),
+                directory / "My Projects");
+            if (install)
+                test.CheckInstall(directory, fs::path(args[2]).string());
+            else if (offline)
                 test.CheckDownloads(directory, fs::absolute(args[2]));
             else
                 test.Check(directory, args.front() == L"--check-sdk");
             return 0;
         }
         if (args.size() > 1)
-            throw std::runtime_error("Open Ace Hub with an optional .aceproject path.");
+            throw std::runtime_error("Open Ace Hub with --available or an optional .aceproject path.");
         Window window(KnownFolder(FOLDERID_LocalAppData) / "Ace/Hub", Executable(),
             KnownFolder(FOLDERID_Profile) / "Ace Projects");
+        if (!args.empty() && args.front() == L"--available")
+            return window.Show(show, {}, true);
         return window.Show(show, args.empty() ? fs::path{} : fs::absolute(args.front()));
     }
     catch (const std::exception& e)

@@ -37,9 +37,70 @@ namespace Ace::Hub
                 + entry("v0.4.5-rc", "0.4.5-rc") + "," + entry("v../6", "../6") + ","
                 + entry("v01.0.0", "01.0.0") + R"(,{"draft":true},{},null])");
             AppendReleases(list, "[" + entry("v0.4.1", "0.4.1") + "," + entry("v0.4.9", "0.4.9") + "]");
-            Require(list.size() == 4 && list.at(0).version == "0.4.10" && list.at(1).version == "0.4.9"
-                && list.at(2).tag == "v0.4.1" && list.at(3).version == "0.4.0", "Wrong release filtering or order.");
+            Require(list.size() == 5 && list.at(0).version == "0.4.10" && list.at(1).version == "0.4.9"
+                && list.at(2).version == "0.4.2" && list.at(2).prerelease && list.at(3).tag == "v0.4.1"
+                && list.at(4).version == "0.4.0", "Wrong release filtering or order.");
+
+            Releases channels;
+            AppendReleases(channels, "[" + entry("0.4.0", "0.4.0", "true") + "]");
+            Require(channels.size() == 1 && channels.front().prerelease && channels.front().tag == "0.4.0",
+                "A numeric prerelease should appear as Beta and retain its download tag.");
+            AppendReleases(channels, "[" + entry("v0.4.0", "0.4.0") + "," + entry("0.4.1", "0.4.1") + "]");
+            AppendReleases(channels, "[" + entry("v0.4.1", "0.4.1", "true") + ","
+                + entry("0.5.0", "0.5.0", "true") + "," + entry("0.5.1", "0.5.1", "null") + "]");
+            Require(channels.size() == 3 && channels[0].prerelease && channels[0].version == "0.5.0"
+                && !channels[1].prerelease && channels[1].tag == "0.4.1"
+                && !channels[2].prerelease && channels[2].tag == "v0.4.0", "Stable SDKs must win duplicate versions.");
         }
+    }
+
+    void Window::WaitForRelease(bool expectFailure)
+    {
+        using namespace std::chrono_literals;
+        const auto deadline = std::chrono::steady_clock::now() + 10min;
+        while (Transferring())
+        {
+            if (std::chrono::steady_clock::now() >= deadline)
+            {
+                transfer.cancelled = true;
+                throw std::runtime_error("Hub download timed out.");
+            }
+            PollRelease();
+            std::this_thread::sleep_for(10ms);
+        }
+        if (problem && !expectFailure)
+            throw std::runtime_error(fs::path(notice).string());
+        Require(problem == expectFailure, "Unexpected release operation status.");
+    }
+
+    // Explicit online smoke test. Use the real feed, WinHTTP download and
+    // install controls, with a fresh library separate from the user's SDKs.
+    void Window::CheckInstall(const fs::path& directory, const std::string& version)
+    {
+        checking = true;
+        Require(library.engines.empty(), "Expected an isolated standalone Hub.");
+        Go(Page::Available);
+        WaitForRelease();
+        const auto sdk = std::ranges::find(releases, version, &Release::version);
+        if (sdk == releases.end())
+            throw std::runtime_error("No installable Windows SDK for Ace " + version + " on GitHub.");
+        const auto index = static_cast<size_t>(sdk - releases.begin());
+        first = index;
+        Capture(directory / "Available.png");
+        const Control action{Command::Install, index};
+        Require(std::ranges::find(zones, action, &Zone::control) != zones.end(), "Missing Install button.");
+        Invoke(action);
+        WaitForRelease();
+        Capture(directory / "Installed.png");
+        const auto root = library.EnginesFolder() / version;
+        Require(library.engines.size() == 1 && Same(library.Current().root, root)
+            && Build::EngineVersion(root) == version, "Incorrect SDK after installation.");
+        Require(std::ranges::find(zones, action, &Zone::control) == zones.end(), "Install still offered after success.");
+        Library saved;
+        saved.Load(library.directory, directory / "AceHub.exe", library.projectsFolder);
+        Require(saved.engines.size() == 1 && Same(saved.Current().root, root), "SDK lost on restart.");
+        std::cout << "Installed " << sdk->tag << (sdk->prerelease ? " Beta" : " Stable") << " from GitHub, "
+            << sdk->bytes << " bytes, SHA-256 " << sdk->digest << "\n";
     }
 
     void Window::CheckDownloads(const fs::path& directory, const fs::path& feed)
@@ -48,22 +109,10 @@ namespace Ace::Hub
         checking = true;
         CheckCatalog();
         Require(library.engines.empty(), "Expected an isolated standalone Hub.");
-        const auto finish = [&](bool expectFailure = false) {
-            const auto deadline = std::chrono::steady_clock::now() + 2min;
-            while (Transferring())
-            {
-                Require(std::chrono::steady_clock::now() < deadline, "Hub download timed out.");
-                PollRelease();
-                std::this_thread::sleep_for(10ms);
-            }
-            if (problem && !expectFailure)
-                throw std::runtime_error(fs::path(notice).string());
-            Require(problem == expectFailure, "Unexpected release operation status.");
-        };
         const auto activate = [&](Control item) {
             Require(std::ranges::find(zones, item, &Zone::control) != zones.end(), "Missing release control.");
             Invoke(item);
-            finish();
+            WaitForRelease();
         };
 
         // Only the two network operations are replaced. Run the normal UI
@@ -90,7 +139,7 @@ namespace Ace::Hub
         const auto feedReader = listVersions;
         listVersions = [](Transfer&) -> Releases { throw std::runtime_error("Offline"); };
         Invoke({Command::ListReleases});
-        finish(true);
+        WaitForRelease(true);
         Require(releases.size() == count && releaseError == L"Offline", "Lost the previous catalog when offline.");
         Capture(directory / "Offline.png");
         listVersions = feedReader;

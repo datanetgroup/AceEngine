@@ -27,7 +27,7 @@ cmake -DVERIFY_ONLY=ON "-DOUTPUT=Engine/Saved/Releases/0.4.0" -P Engine/Build/Pr
 
 ## Publish the verified files
 
-Open [New release](https://github.com/datanetgroup/AceEngine/releases/new) and create a draft for the exact commit used above. Use tag `v0.4.0` and title **Ace Engine 0.4.0**. Attach all three files from the verified output directory printed by the script. It defaults to `Engine/Saved/Releases/0.4.0/`, which Git ignores. Keep the original file names and ZIP contents.
+Open [New release](https://github.com/datanetgroup/AceEngine/releases/new) and create a draft for the exact commit used above. Use a numeric version tag such as [`0.4.0`](https://github.com/datanetgroup/AceEngine/releases/tag/0.4.0) and title **Ace Engine 0.4.0 for Windows x64**. A leading `v` is optional. Attach all three files from the verified output directory printed by the script. It defaults to `Engine/Saved/Releases/0.4.0/`, which Git ignores. Keep the original file names and ZIP contents.
 
 | Asset | Purpose |
 | --- | --- |
@@ -35,18 +35,25 @@ Open [New release](https://github.com/datanetgroup/AceEngine/releases/new) and c
 | `AceHub-0.4.0-Windows-x64.zip` | The small standalone download for first-time users. Extract the entire folder and run `AceHub.exe`. |
 | `SHA256SUMS.txt` | SHA-256 values for people verifying the two ZIPs manually. |
 
-Use [the 0.4.0 notes](Releases/0.4.0.md) as a starting point. Check the target commit and assets in the draft. Leave **Set as a pre-release** off, then [publish the release](https://docs.github.com/en/repositories/releasing-projects-on-github/managing-releases-in-a-repository). GitHub also provides source archives automatically. Hub needs the uploaded SDK asset.
+Use [the 0.4.0 notes](Releases/0.4.0.md) as a starting point. Check the target commit and assets in the draft. Enable **Set as a pre-release** for a **Beta**, or leave it off for a stable SDK. Then [publish the release](https://docs.github.com/en/repositories/releasing-projects-on-github/managing-releases-in-a-repository). GitHub also provides source archives automatically. Hub needs the uploaded SDK asset. The prerelease flag controls the Beta badge. Keep numerical tags and identical SDK filenames for both channels.
 
 Open **Engines → Available engines → Refresh** in a standalone Hub and install the new version into a fresh user library. Check that the editor opens a blank project with the matching compiler selected. Use **Verify SDK** after the build. Repeat this process for `v0.4.1` using the new paths and names. Keep earlier releases available so existing users can download either patch. Existing Hubs can discover later versions without a launcher update while the format stays compatible.
 
 ## Discovery and troubleshooting
 
-Hub reads the [public releases API](https://docs.github.com/en/rest/releases/releases#list-releases) for `datanetgroup/AceEngine` when the user opens the Available engines tab for the first time in a session or clicks **Refresh**. It follows pagination, sorts versions numerically and prefers a `v` tag if both `0.4.0` and `v0.4.0` exist. The list excludes drafts, prereleases, non-numeric tags and releases without an uploaded Windows x64 SDK of the expected name, size and [SHA-256 digest](https://docs.github.com/en/rest/releases/assets#get-a-release-asset).
+Hub reads the [public releases API](https://docs.github.com/en/rest/releases/releases#list-releases) for `datanetgroup/AceEngine` when the user opens the Available engines tab for the first time in a session or clicks **Refresh**. It follows pagination and sorts versions numerically. If two tags refer to the same numerical version, a stable SDK takes priority, then the `v` tag within the same channel. Both map to one installation folder. The list excludes drafts, non-numeric tags and releases without an uploaded Windows x64 SDK of the expected name, size and [SHA-256 digest](https://docs.github.com/en/rest/releases/assets#get-a-release-asset).
 
 To inspect discovery from the command line, run the Hub with `--check-releases`. The following PowerShell command waits for the desktop executable and prints the result.
 
 ```powershell
 & .\Engine\Binaries\Windows\windows-release\AceHub.exe --check-releases | Out-Host
+```
+
+For an online installation check, pass a fresh directory and the numeric version. The command opens the real Available engines view offscreen, saves `Available.png`, uses its Install control, verifies the download and inventory, saves `Installed.png` and reloads the isolated library. It leaves the user's settings and engine folders untouched.
+
+```powershell
+$trial = Join-Path $env:TEMP "AceHub-$([guid]::NewGuid())"
+& .\Engine\Binaries\Windows\windows-release\AceHub.exe --check-install $trial 0.4.0 | Out-Host
 ```
 
 - **Missing version** · Check the public release, tag, asset name and digest. A plain Git tag or draft will not appear. A [GitHub rate limit](https://docs.github.com/en/rest/using-the-rest-api/rate-limits-for-the-rest-api) or a network failure leaves installed engines usable. Try Refresh later.

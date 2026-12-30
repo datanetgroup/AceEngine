@@ -223,9 +223,11 @@ namespace Ace::Hub
         return false;
     }
 
-    int Window::Show(int show, const fs::path& project)
+    int Window::Show(int show, const fs::path& project, bool available)
     {
-        if (!project.empty())
+        if (available)
+            Go(Page::Available);
+        else if (!project.empty())
         {
             try { Import(project); }
             catch (const std::exception& e) { Notify(Display(e.what()), true); }
