@@ -8,6 +8,7 @@
 #endif
 #include <windows.h>
 
+#include <algorithm>
 #include <fstream>
 #include <iomanip>
 #include <iostream>
@@ -129,7 +130,7 @@ namespace Ace::Edit
         Log(stage.ready ? "Package verified. " + stage.directory.generic_string() : "Build failed. " + stage.log.string());
     }
 
-    void Workspace::ExercisePackage()
+    void Workspace::ExercisePackage(const std::string& level)
     {
         // Drive the same hit regions as the interactive panel.
         const auto press = [&](Action action, Id id = 0) {
@@ -146,8 +147,26 @@ namespace Ace::Edit
             throw std::runtime_error("Missing package panel control");
         };
 
-        document->Translate({.25f, 0, 0});
-        const auto edit = document->Map().Encode();
+        // For a Hub project, open the saved level through the Levels panel.
+        // The original blank-scene test still packages an in-flight edit.
+        if (!level.empty())
+        {
+            press(Action::ShowLevels);
+            const auto found = std::ranges::find(levels.names, level);
+            if (found == levels.names.end())
+                throw std::runtime_error("Missing level " + level);
+            if (levels.active != level)
+                press(Action::OpenLevel, Id(found - levels.names.begin()));
+            if (levels.active != level || savedError || document->Dirty())
+                throw std::runtime_error("Failed to load saved level " + level);
+        }
+        const auto before = document->Map().Encode();
+        if (level.empty())
+        {
+            document->Translate({.25f, 0, 0});
+            if (document->Map().Encode() == before)
+                throw std::runtime_error("Missing unsaved package edit");
+        }
         const auto cooked = document->Cook(&created.library);
         press(Action::ShowPackage);
         press(Action::Profile);
@@ -157,13 +176,14 @@ namespace Ace::Edit
         press(Action::Package);
         if (!stage.process)
             throw std::runtime_error("Package task did not start");
-        document->Undo();
+        if (level.empty())
+            document->Undo();
         while (stage.process)
         {
             Draw(1440, 900, 1);
             std::this_thread::sleep_for(std::chrono::milliseconds(80));
         }
-        if (!stage.ready || !stage.shipping || document->Map().Encode() == edit || document->Dirty())
+        if (!stage.ready || !stage.shipping || document->Map().Encode() != before || document->Dirty())
             throw std::runtime_error("Package failed or changed the edit history. See " + stage.log.string());
         if (project.standalone)
         {
@@ -171,7 +191,7 @@ namespace Ace::Edit
             const auto map = Projects::ReadProject(descriptor).startupMap;
             const auto staged = Scene::Map::Load(descriptor.parent_path() / "Content" / map, registry);
             if (staged.Encode() != cooked.Encode())
-                throw std::runtime_error("Package did not preserve the unsaved scene");
+                throw std::runtime_error("Package did not preserve the editor scene");
         }
         std::cout << "Editor package verified " << stage.directory.generic_string() << '\n';
     }

@@ -17,6 +17,8 @@ namespace Ace::Render
     inline constexpr Id Box = 1, Spindle = 2;
     inline constexpr Id White = 1, Checker = 2, Timber = 3;
 
+    RHI::SurfacePass SurfacePassFor(Assets::Shading shading);
+
     struct Geometry
     {
         std::vector<RHI::MeshVertex> vertices;

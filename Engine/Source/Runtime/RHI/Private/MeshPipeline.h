@@ -14,6 +14,7 @@ namespace Ace::RHI
     public:
         explicit MeshPipeline(ID3D11Device* device);
         ~MeshPipeline();
+        void PrepareSurface(SurfacePass pass);
         Submission Render(ID3D11DeviceContext* context, ID3D11RenderTargetView* target, ID3D11DepthStencilView* depth,
                           int width, int height, const Frame& frame);
         void ReleaseView();

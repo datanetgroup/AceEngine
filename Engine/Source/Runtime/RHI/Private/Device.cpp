@@ -321,6 +321,13 @@ namespace Ace::RHI
         return UploadTexture(impl->device.Get(), width, height, rgb);
     }
 
+    void Device::PrepareSurface(SurfacePass pass)
+    {
+        if (!impl->pipeline)
+            impl->pipeline = std::make_unique<MeshPipeline>(impl->device.Get());
+        impl->pipeline->PrepareSurface(pass);
+    }
+
     Submission Device::Render(const Frame& frame)
     {
         if (!impl->surface)

@@ -32,6 +32,14 @@ Each open tab keeps up to 32 edits. Undo preserves the current asset name and co
 
 **History.** The material editor keeps invalid work in a draft. Exit with unsaved edits to save, discard or cancel. Undo inside the graph steps through draft edits. After saving and returning to the mesh, one mesh-tab undo restores the entire prior recipe. Only validated surface values and the selected shader variant go into the game.
 
+### Recover from a shader error
+
+If a surface shader fails, the preview keeps the last working image. The error bar names the slot, the **Surface** output, the shading mode and the compiler diagnostic. Select the indicated slot to see the red output. **Save material** stays disabled while any assigned slot fails, even when **Isolate slot** hides that part of the mesh.
+
+Press **Ctrl+Z** to undo the shading change, or choose a working mode. Check the preview and save. If the error reports a missing built-in entry point such as `PSMasked`, keep the full message and verify the SDK. Reconnecting graph wires cannot repair a missing shader.
+
+![The editor retains a teal inset after the test build fails to compile the masked shader. The Surface output is red and Save material is disabled.](Images/ShaderRecovery.png)
+
 ## Try a masked arrow
 
 1. Open a Blank 3D project from [Ace Hub](AceHub.md). Drop `Arrow.obj` and `Arrow.tga` together from the SDK's `Engine/Content/Tests` folder. You can also use **Import** once per file.

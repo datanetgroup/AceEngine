@@ -8,6 +8,18 @@
 
 namespace Ace::Render
 {
+    RHI::SurfacePass SurfacePassFor(Assets::Shading shading)
+    {
+        switch (shading)
+        {
+        case Assets::Shading::Source: return RHI::SurfacePass::Source;
+        case Assets::Shading::Opaque: return RHI::SurfacePass::Opaque;
+        case Assets::Shading::Masked: return RHI::SurfacePass::Masked;
+        case Assets::Shading::Translucent: return RHI::SurfacePass::Translucent;
+        }
+        throw std::invalid_argument("Unknown surface shader");
+    }
+
     namespace
     {
         RHI::Model Pack(const Item& item, const Options& options)
@@ -191,15 +203,7 @@ namespace Ace::Render
             ? RHI::Float4{-forward.x, -forward.y, -forward.z, 0} : RHI::Float4{eye.x, eye.y, eye.z, 1};
         const auto submit = [&](const Group& key, std::span<const RHI::Model> models) {
             const auto& f = key.finish;
-            auto pass = RHI::SurfacePass::Source;
-            switch (f.shading)
-            {
-            case Assets::Shading::Source: break;
-            case Assets::Shading::Opaque: pass = RHI::SurfacePass::Opaque; break;
-            case Assets::Shading::Masked: pass = RHI::SurfacePass::Masked; break;
-            case Assets::Shading::Translucent: pass = RHI::SurfacePass::Translucent; break;
-            default: throw std::invalid_argument("Unknown surface shader");
-            }
+            const auto pass = SurfacePassFor(f.shading);
             batches.push_back({meshes.at(key.mesh).gpu, textures.at(key.texture).gpu, models, pass,
                 {camera, float(f.metallic) / 255, float(f.roughness) / 255, float(f.opacity) / 255, f.emission}});
         };

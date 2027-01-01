@@ -6,9 +6,18 @@
 
 #include <deque>
 #include <memory>
+#include <stdexcept>
 
 namespace Ace::Edit
 {
+    struct SurfacePreviewError : std::runtime_error
+    {
+        std::string slot;
+        Assets::Shading shading;
+        SurfacePreviewError(const std::string& name, Assets::Shading mode, const char* message)
+            : std::runtime_error(message), slot(name), shading(mode) {}
+    };
+
     // Keep only navigation settings and immutable source references for inactive tabs.
     struct AssetViewState
     {

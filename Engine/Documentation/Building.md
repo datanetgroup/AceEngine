@@ -26,6 +26,8 @@ Run `cmake -P Engine/Build/CheckHub.cmake` for the external project test. It cre
 
 To check a trusted release candidate, set `ACE_MINGW_BIN` to the matching compiler directory. Pass `-DARCHIVE=PATH_TO_ENGINE_ZIP` before `-P` with either `CheckHub.cmake` or `CheckDistribution.cmake`. For `CheckHub.cmake`, add `-DHUB_ARCHIVE=PATH_TO_HUB_ZIP` to install through the standalone Hub and compare its executable and runtime DLLs against the SDK. [Release verification](Releases.md#prepare-a-version) runs both checks on the same pair of archives.
 
+Add `-DCHECK_AUTHORING=ON` to `CheckHub.cmake` for the 0.5 editor walkthrough. It uses the new Studio project and its project-specific editor. The test drives the Content Browser and asset editors in three isolated workspaces, copies each saved set of assets into Studio, then opens the named level and builds a Shipping game with the Package panel. The test moves the game, removes the copied assets from Studio, verifies the runtime inventory and checks the graph, material slots or AI decisions. See `Authoring.log` in the printed test directory.
+
 Use `ctest --preset workshop-debug -R AceEditor.Session --output-on-failure` to exercise the [editor workspace](EditorWorkspace.md) on the software renderer. This includes level tabs, stale saves, recovery, world settings, component and asset edits, [visual class](VisualClasses.md) previews, layout restoration and shortcut conflicts. Run `ctest --preset workshop-debug -R LevelEditor.VisualClasses --output-on-failure` to check inheritance, cross-level updates, overrides and undo history. `cmake -P Engine/Build/CheckDistribution.cmake` tests a new external project and compares its packaged startup scene with the editor snapshot. `cmake -P Engine/Build/CheckPackaging.cmake` exercises native packaging, dependency failures and a relocated executable.
 
 ## Build the other project
@@ -90,6 +92,10 @@ $run = Join-Path $PWD ('Engine/Saved/Creation-' + [guid]::NewGuid().ToString('N'
 The walkthrough drives the [creation menu](ContentBrowser.md#create-a-project-asset), checks saved and broken compiles, edits a child class, applies a data preset and previews transitions. It edits a [two-slot material](AssetEditors.md#make-a-two-slot-material), introduces a bad link, repairs it, reimports the mesh and checks the cooked result. A third workspace creates a [State Tree](CharacterAI.md), edits its linked assets, saves the level, reopens it and exercises movement, memory, pause and possession. All three workspaces reopen from disk. Screenshots are under `$run/Saved/Editor`, `$run/Materials/Saved/Editor` and `$run/Agents/Saved/Editor`. Omit `--capture` to skip writing screenshots.
 
 Use `AceEditor.exe --check-window` on a Windows machine with a compatible graphics driver to exercise hardware presentation and resizing. On a level with an initial selection it also checks possession and ejection in the viewport and a hidden play window. The automated asset walkthrough runs the play checks on a Character with a camera and an overridden speed.
+
+### Check a shader failure
+
+Build the `workshop-release` preset with testing enabled. Run `ctest --preset workshop-release -R AceEditor.ShaderFailure --output-on-failure --no-tests=error`. A separate test executable omits the masked pixel shader entry point. The test expects the Direct3D compiler to report `X3501` on selecting Masked. It checks the identified slot and Surface output, the last good pixels, blocked saves with and without isolation, undo and a successful save of the recovered material. A startup crash or an ordinary graph validation error fails the check. The regular editor, SDK and games keep all shader entries.
 
 ## Review a module change
 

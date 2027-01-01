@@ -79,7 +79,35 @@ namespace Ace::Edit
         test.Require(doc.Preview().at("Inset").color == 0x209c96 && assetView.image.pixels != sourcePixels,
             "editing the tint did not change the rendered preview");
         test.Enter(Action::MatParameter, "Glaze", 1);
+        const auto opaque = assetView.image.pixels;
         test.Click(Action::MatShading, Id(Assets::Shading::Masked));
+        if (!surfaceEditor.renderError.empty())
+        {
+            // The negative shader fixture omits PSMasked. Check the real
+            // recovery path, then propagate the fault to the caller.
+            const auto fault = surfaceEditor.renderError;
+            test.Require(doc.Valid() && surfaceEditor.failedSlot == "Inset" &&
+                fault.find("Inset / Surface / Masked") != std::string::npos &&
+                surfaceEditor.lastPreview.pixels == opaque, "shader error lost the slot or last good preview");
+            test.Screenshot("ShaderFailure");
+            test.Key('S', true);
+            test.Require(doc.Dirty() && onDisk().graphs.empty(), "saved a surface with a shader error");
+            test.Click(Action::MatIsolate);
+            test.Click(Action::MatSlot, 1);
+            test.Key('S', true);
+            test.Require(surfaceEditor.renderError == fault && doc.Dirty() && onDisk().graphs.empty(),
+                "isolating Rim bypassed the failed Inset shader");
+            test.Click(Action::MatSlot, 0);
+            test.Click(Action::MatIsolate);
+            test.Click(Action::MatUndo);
+            test.Require(doc.Valid() && surfaceEditor.renderError.empty() && surfaceEditor.failedSlot.empty() &&
+                assetView.image.pixels == opaque, "undo failed to restore the previous shader and image");
+            test.Click(Action::MatSave);
+            test.Require(!doc.Dirty() && onDisk().graphs.at("Enamel").shading == Assets::Shading::Opaque,
+                "recovered material could not be saved");
+            std::cout << "Shader failure preserved preview, blocked both saves and recovered on undo\n";
+            throw std::runtime_error(fault);
+        }
         test.Enter(Action::MatCutoff, "93");
         test.Require(doc.Preview().at("Inset").cutoff == 93, "masked preview");
         test.Click(Action::MatShading, Id(Assets::Shading::Translucent));

@@ -122,7 +122,8 @@ namespace Ace::Edit
         };
         const auto frame = [&](Materials::Key id, Rect rect, Color color, const std::string& label) {
             const bool selected = ui.node == id;
-            const bool problem = doc.Problem() == id && doc.ErrorGraph() == doc.Binding()->graph;
+            const bool problem = (doc.Problem() == id && doc.ErrorGraph() == doc.Binding()->graph) ||
+                (id == Materials::Surface && ui.failedSlot == doc.Slot());
             const auto edge = problem ? Red : selected ? Mint : rect.Has(cursor) ? Subtle : Edge;
             c.Fill({rect.x + 3, rect.y + 4, rect.w, rect.h}, Deep, 7);
             c.Fill(rect, Tile, 7);

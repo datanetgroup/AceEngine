@@ -1,6 +1,6 @@
 # Ace Engine release plan after 0.4.0
 
-**0.5 in development · 1 January 2027** · [Implementation roadmap](Roadmap.md) · [Module rules](Projects.md#schema-1) · [0.4.0 results](Benchmarks/Release-0.4.0.md)
+**0.5.0 Beta release candidate · 1 January 2027** · [Implementation roadmap](Roadmap.md) · [Module rules](Projects.md#schema-1) · [0.4.0 results](Benchmarks/Release-0.4.0.md)
 
 **Proposed next release · 0.5.0 Beta.** The local preview lets you create a Character, open its event graph, give it reusable data and assign a [State Tree](CharacterAI.md) to an instance in a level. The [material editor](AssetEditors.md) and [animation state editor](ContentBrowser.md#preview-an-animation-graph) reuse graph tools and supply their own connection rules.
 
@@ -44,7 +44,7 @@ The [roadmap](Roadmap.md#e12--asset-editors-and-rendering) reaches E12.1 in 0.4.
 
 ## 0.5.0 work order
 
-All seven checkpoints have a local implementation. [Development checks](Benchmarks/Development-0.5.0.md) record the evidence and remaining release work. The character graph now reports each [manual compile](AceGraph.md#check-a-compile), including a second compile of an unchanged class.
+All seven checkpoints have a local implementation. [Candidate checks](Benchmarks/Development-0.5.0.md) record the evidence and remaining release work. The character graph now reports each [manual compile](AceGraph.md#check-a-compile), including a second compile of an unchanged class. The [release notes](Releases/0.5.0.md) cover installation, migration and Beta limitations.
 
 | Step | Work | Evidence to review |
 |---|---|---|

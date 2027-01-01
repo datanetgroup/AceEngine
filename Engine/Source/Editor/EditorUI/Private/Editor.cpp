@@ -325,7 +325,9 @@ namespace Ace::Edit
             return 0;
         }
         const auto home = project.File(root).parent_path() / "Saved/Editor";
-        const bool package = arguments.size() == 2 && arguments.front() == "--check-package";
+        const bool namedPackage = arguments.size() == 4 && arguments.front() == "--check-package" &&
+            arguments[2] == "--level" && LevelFiles::Valid(arguments[3]);
+        const bool package = namedPackage || (arguments.size() == 2 && arguments.front() == "--check-package");
         const bool creation = (arguments.size() == 2 || (arguments.size() == 3 && arguments.back() == "--capture"))
             && arguments.front() == "--check-creation";
         const bool verify = (arguments.size() == 2 || (arguments.size() == 4 && arguments[2] == "--scene"))
@@ -342,7 +344,7 @@ namespace Ace::Edit
         {
             std::cout << "AceEditor (" << project.name << ") [[--graph|--package|--tools|--split] --capture FILE.bmp | "
                          "--check-editor NEW_DIRECTORY [--scene FILE] | --check-unresolved FILE | "
-                         "--check-creation NEW_DIRECTORY [--capture] | --check-package NEW_DIRECTORY | --check-window | "
+                         "--check-creation NEW_DIRECTORY [--capture] | --check-package NEW_DIRECTORY [--level NAME] | --check-window | "
                          "--cook FILE [--scene FILE] [--resources DIR]]\n";
             return arguments.size() == 1 && arguments.front() == "--help" ? 0 : 2;
         }
@@ -385,7 +387,7 @@ namespace Ace::Edit
             }
             {
                 Workspace editor(project, root, folder, bin, device, nullptr,
-                    verify || unresolved || package ? folder / "TestProject" : fs::path{});
+                    verify || unresolved || (package && !namedPackage) ? folder / "TestProject" : fs::path{});
                 if (unresolved)
                 {
                     editor.Draw(width, height, 1);
@@ -401,7 +403,7 @@ namespace Ace::Edit
                 if (captureTools)
                     editor.Execute(Action::ShowTools);
                 if (package)
-                    editor.ExercisePackage();
+                    editor.ExercisePackage(namedPackage ? arguments[3] : std::string{});
                 editor.Draw(width, height, 1);
                 if (capture)
                     device.CaptureBmp(arguments.back());

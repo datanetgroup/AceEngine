@@ -76,6 +76,7 @@ namespace Ace::Edit
             ui.node = Materials::Surface;
         ui.fit = ui.fit || focus;
         ui.renderError.clear();
+        ui.failedSlot.clear();
         noticeUntil = {};
         view.Invalidate();
     }
@@ -95,11 +96,17 @@ namespace Ace::Edit
                 ui.lastPreview = image;
             return true;
         }
+        catch (const SurfacePreviewError& e)
+        {
+            ui.failedSlot = e.slot;
+            ui.renderError = e.slot + " / Surface / " + Materials::ShadingName(e.shading) + "    " + e.what();
+            Log(ui.renderError);
+            return false;
+        }
         catch (const std::exception& e)
         {
-            const auto* graphData = ui.doc->Master();
-            const auto variant = graphData ? Materials::ShadingName(graphData->shading) : "Source";
-            ui.renderError = std::string(variant) + " surface preview failed. " + e.what();
+            ui.renderError = std::string("Mesh preview failed. ") + e.what();
+            Log(ui.renderError);
             return false;
         }
     }

@@ -119,6 +119,26 @@ namespace Ace::RHI
         ComPtr<ID3D11RenderTargetView> selectionTarget;
         ComPtr<ID3D11ShaderResourceView> shadow, selection;
 
+        void Pixel(const char* entry, ComPtr<ID3D11PixelShader>& shader)
+        {
+            const auto code = Shader(entry, "ps_5_0");
+            Check(device->CreatePixelShader(code.data(), code.size(), nullptr, &shader), entry);
+        }
+
+        // A broken optional surface must not prevent the source mesh or other
+        // variants from rendering. Prepare it before changing the draw state.
+        void PrepareSurface(SurfacePass pass)
+        {
+            switch (pass)
+            {
+            case SurfacePass::Source: break;
+            case SurfacePass::Opaque: if (!psOpaque) Pixel("PSOpaque", psOpaque); break;
+            case SurfacePass::Masked: if (!psMasked) Pixel("PSMasked", psMasked); break;
+            case SurfacePass::Translucent: if (!psTranslucent) Pixel("PSTranslucent", psTranslucent); break;
+            default: throw std::invalid_argument("Invalid surface shader");
+            }
+        }
+
         explicit Impl(ID3D11Device* gpu) : device(gpu)
         {
             const auto vertex = [&](const char* entry, ComPtr<ID3D11VertexShader>& shader) {
@@ -126,21 +146,20 @@ namespace Ace::RHI
                 Check(device->CreateVertexShader(code.data(), code.size(), nullptr, &shader), entry);
                 return code;
             };
-            const auto pixel = [&](const char* entry, ComPtr<ID3D11PixelShader>& shader) {
-                auto code = Shader(entry, "ps_5_0");
-                Check(device->CreatePixelShader(code.data(), code.size(), nullptr, &shader), entry);
-            };
             const auto mesh = vertex("VSMesh", vs);
             const auto guide = vertex("VSGuide", vsGuide);
             vertex("VSDepth", vsDepth);
             vertex("VSOutline", vsOutline);
-            pixel("PSMesh", ps);
-            pixel("PSDepth", psDepth);
-            pixel("PSGuide", psGuide);
-            pixel("PSOutline", psOutline);
-            pixel("PSOpaque", psOpaque);
-            pixel("PSMasked", psMasked);
-            pixel("PSTranslucent", psTranslucent);
+            Pixel("PSMesh", ps);
+            Pixel("PSDepth", psDepth);
+            Pixel("PSGuide", psGuide);
+            Pixel("PSOutline", psOutline);
+#ifdef ACE_SHIPPING
+            // A packaged game must still reject any missing cooked shader.
+            PrepareSurface(SurfacePass::Opaque);
+            PrepareSurface(SurfacePass::Masked);
+            PrepareSurface(SurfacePass::Translucent);
+#endif
 
             constexpr auto perVertex = D3D11_INPUT_PER_VERTEX_DATA;
             constexpr auto perModel = D3D11_INPUT_PER_INSTANCE_DATA;
@@ -230,8 +249,7 @@ namespace Ace::RHI
                     throw std::invalid_argument("Mesh or texture belongs to another device");
                 if (batch.models.size() > 1000000 - count)
                     throw std::length_error("Too many visible models");
-                if (batch.pass < SurfacePass::Source || batch.pass > SurfacePass::Translucent)
-                    throw std::invalid_argument("Invalid surface shader");
+                PrepareSurface(batch.pass);
                 count += batch.models.size();
                 outline |= std::ranges::any_of(batch.models, [](const Model& model) { return model.flags & Selected; });
             }
@@ -384,6 +402,8 @@ namespace Ace::RHI
 
     MeshPipeline::MeshPipeline(ID3D11Device* device) : impl(std::make_unique<Impl>(device)) {}
     MeshPipeline::~MeshPipeline() = default;
+
+    void MeshPipeline::PrepareSurface(SurfacePass pass) { impl->PrepareSurface(pass); }
 
     Submission MeshPipeline::Render(ID3D11DeviceContext* context, ID3D11RenderTargetView* target,
                                     ID3D11DepthStencilView* depth, int width, int height, const Frame& frame)

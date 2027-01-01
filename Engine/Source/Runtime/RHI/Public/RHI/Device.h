@@ -40,6 +40,8 @@ namespace Ace::RHI
         GeometryRef CreateGeometry(std::span<const MeshVertex> vertices, std::span<const std::uint32_t> indices);
         // Pixels are 0xAARRGGBB. Opaque materials ignore the high byte.
         TextureRef CreateTexture(int width, int height, std::span<const std::uint32_t> rgb);
+        // Check a surface variant even if its geometry is currently hidden.
+        void PrepareSurface(SurfacePass pass);
         Submission Render(const Frame& frame);
 
         // A zero dimension suspends drawing and presentation until restored.

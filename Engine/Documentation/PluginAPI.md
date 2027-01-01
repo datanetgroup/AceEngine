@@ -61,6 +61,8 @@ The upgrade command preserves the project's C++ sources. A custom 0.4 editor tha
 
 For possession in a standalone project, add the Runtime module **PlayerControl** to the client and use `Player::Controller` from `<PlayerControl/Controller.h>`. Compare the new Blank template's `Startup.cpp.in` and `Stage.cpp.in` for player input, timers, activation and highlighting. Keep custom project logic when adapting the example.
 
+For State Trees, link **AgentAI** in the client and advance one `AI::Session` per play world. Pass the controlled actor so possession suspends that agent. Set `project.supportsAgents = true` in the editor binding once the client can run the cooked trees. See [packaging and project code](CharacterAI.md#packaging-and-project-code). The editor blocks packaging a level with an assigned tree if its client lacks this support.
+
 ## Disable and recover
 
 Save a scene containing a signal, close the editor and rebuild after a descriptor change.

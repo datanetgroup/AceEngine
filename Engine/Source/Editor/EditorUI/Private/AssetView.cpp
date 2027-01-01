@@ -148,7 +148,19 @@ namespace Ace::Edit
                 throw std::invalid_argument("Mesh parts changed during material preview");
             std::map<Id, const AssetTools::Materials::Compiled*> bindings;
             for (const auto& [name, key] : slots)
-                bindings.emplace(key, &surfaces.at(name));
+            {
+                const auto& surface = surfaces.at(name);
+                // Isolating one slot must not let an unrenderable sibling through Save.
+                try
+                {
+                    target->PrepareSurface(Render::SurfacePassFor(surface.finish.shading));
+                }
+                catch (const std::runtime_error& error)
+                {
+                    throw SurfacePreviewError(name, surface.finish.shading, error.what());
+                }
+                bindings.emplace(key, &surface);
+            }
             for (std::size_t i = 0; i < parts.size(); ++i)
             {
                 const auto& source = *bindings.at(model.parts[i].slot);

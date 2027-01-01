@@ -119,7 +119,7 @@ namespace Ace::Edit
         void ExercisePreferences();
         void DropFiles(const std::vector<std::wstring>& files);
         bool PanelsFocused() const;
-        void ExercisePackage();
+        void ExercisePackage(const std::string& level);
         void InspectGraph();
         bool Swapped() const { return layout.Where(Pane::Scene) == Dock::Right && layout.Where(Pane::Details) == Dock::Left; }
         void Log(std::string message);
@@ -401,7 +401,7 @@ namespace Ace::Edit
             Rect area;
             Materials::Key node = Materials::Surface;
             bool fit{}, closing{};
-            std::string renderError;
+            std::string renderError, failedSlot;
             Thumbnail lastPreview;
         } surfaceEditor;
         static Id MaterialPortId(Materials::Port port)

@@ -9,6 +9,11 @@ set(component "(0|[1-9][0-9]*)")
 if(NOT WIN32 OR NOT version MATCHES "^${component}\\.${component}\\.${component}$")
     message(FATAL_ERROR "Run on Windows with a major.minor.patch in Engine/Build/Version.txt")
 endif()
+if(PREVIOUS_ARCHIVE)
+    include("${CMAKE_CURRENT_LIST_DIR}/PreviousSDK.cmake")
+    get_filename_component(PREVIOUS_ARCHIVE "${PREVIOUS_ARCHIVE}" ABSOLUTE)
+    ace_check_previous_sdk("${PREVIOUS_ARCHIVE}")
+endif()
 if(NOT OUTPUT)
     set(OUTPUT "${source}/Engine/Saved/Releases/${version}")
 endif()
@@ -47,9 +52,12 @@ function(check_assets directory)
     endif()
     set(archive "${directory}/${sdk}-Windows-x64.zip")
     execute_process(COMMAND "${CMAKE_COMMAND}" "-DARCHIVE=${archive}"
-        "-DHUB_ARCHIVE=${directory}/${hub}-Windows-x64.zip" -P "${source}/Engine/Build/CheckHub.cmake"
+        "-DHUB_ARCHIVE=${directory}/${hub}-Windows-x64.zip" -DCHECK_AUTHORING=ON
+        "-DPREVIOUS_ARCHIVE=${PREVIOUS_ARCHIVE}"
+        -P "${source}/Engine/Build/CheckHub.cmake"
         COMMAND_ERROR_IS_FATAL ANY)
     execute_process(COMMAND "${CMAKE_COMMAND}" "-DARCHIVE=${archive}"
+        "-DPREVIOUS_ARCHIVE=${PREVIOUS_ARCHIVE}"
         -P "${source}/Engine/Build/CheckDistribution.cmake" COMMAND_ERROR_IS_FATAL ANY)
 endfunction()
 

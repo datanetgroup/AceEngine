@@ -11,6 +11,12 @@ void RunRHITests()
     using Ace::Test::ExpectThrow;
     Device device(nullptr, 96, 96);
     Check(!device.Adapter().empty(), "Missing adapter");
+    ExpectThrow([&] { device.PrepareSurface(static_cast<SurfacePass>(99)); }, "Unknown surface pass accepted");
+    for (const auto pass : {SurfacePass::Opaque, SurfacePass::Masked, SurfacePass::Translucent})
+    {
+        device.PrepareSurface(pass);
+        device.PrepareSurface(pass);
+    }
     constexpr Camera top{0, 0, 0, 1.57079633f, 12};
     constexpr std::array boxes{
         Instance{0, 1, 0, 2, 1, 2, 0xed4155},
