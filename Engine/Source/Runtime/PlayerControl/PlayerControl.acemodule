@@ -1,0 +1,12 @@
+{
+    "schema": 1,
+    "name": "PlayerControl",
+    "role": "Runtime",
+    "targets": ["Client", "Editor"],
+    "public": ["GraphRuntime", "Viewport"],
+    "private": [],
+    "system": [],
+    "sources": ["Public/PlayerControl/Controller.h", "Private/Controller.cpp"],
+    "tests": ["Tests/ControllerTests.cpp"],
+    "suites": ["PlayerControl.Possession=RunControllerTests"]
+}

@@ -4,7 +4,7 @@
     "role": "Editor",
     "targets": ["Editor"],
     "public": ["LevelEditor", "GraphCompiler", "GraphRuntime"],
-    "private": [],
+    "private": ["GraphCanvas"],
     "system": [],
     "sources": ["Public/GraphEditor/Board.h", "Private/Board.cpp", "Private/Macros.cpp"],
     "tests": ["Tests/BoardTests.cpp"],

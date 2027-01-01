@@ -132,6 +132,8 @@ namespace Ace::Edit
         try
         {
             LeaveField();
+            if (surfaceEditor.doc && !CloseMaterial())
+                return false;
             if (classes.active && !CloseClass())
                 return false;
         }
@@ -197,7 +199,8 @@ namespace Ace::Edit
         const Document saved(name == project.level && !fs::exists(path) ? DefaultLevel() : ReadScene(path));
         if (const auto issues = saved.Validate(knownMeshes); !issues.empty())
             throw std::runtime_error(issues.front());
-        return Graph::Cook(saved.Map()).Encode();
+        project.CheckClient(saved.Map());
+        return saved.Cook(&created.library).Encode();
     }
 
     void Workspace::RequestLevel(std::string name, bool create)

@@ -1,0 +1,12 @@
+{
+    "schema": 1,
+    "name": "GraphCanvas",
+    "role": "Editor",
+    "targets": ["Editor"],
+    "public": [],
+    "private": [],
+    "system": [],
+    "sources": ["Public/GraphCanvas/Graph.h", "Private/Graph.cpp"],
+    "tests": ["Tests/GraphTests.cpp"],
+    "suites": ["GraphCanvas.Schema=RunGraphCanvasTests"]
+}

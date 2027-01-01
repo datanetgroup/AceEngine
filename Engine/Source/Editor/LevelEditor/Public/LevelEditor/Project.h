@@ -1,5 +1,6 @@
 #pragma once
 
+#include <AssetEditor/Inspectors.h>
 #include <LevelEditor/Document.h>
 #include <Projects/Descriptor.h>
 #include <Renderer/Renderer.h>
@@ -31,6 +32,7 @@ namespace Ace::Edit
         fs::path File(const fs::path& root) const { return external.empty() ? root / descriptor : external; }
         std::map<fs::path, fs::path> packs;
         std::vector<ToolPanel> panels;
+        AssetsUI::Inspectors inspectors;
         std::vector<ActorType> actors;
         Render::Camera camera;
         std::set<Id> meshes{Render::Box, Render::Spindle};
@@ -43,7 +45,8 @@ namespace Ace::Edit
         Id ruleAsset{};
         std::string ruleFile;
         std::function<void(const std::string&)> checkRule;
-        bool standalone{}, grid{};
+        bool standalone{}, grid{}, supportsAgents{};
+        void CheckClient(const Scene::Map& scene) const;
     };
 
     // Generated per target. Only editor roots listed by the game bind here.

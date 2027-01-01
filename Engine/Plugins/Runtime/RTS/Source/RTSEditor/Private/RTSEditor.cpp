@@ -1,4 +1,5 @@
 #include <LevelEditor/Project.h>
+#include <GraphRuntime/ActorEvents.h>
 #include <RTSWorld/Army.h>
 #include <RTSWorld/Objective.h>
 
@@ -43,6 +44,9 @@ namespace Ace::Edit
         std::vector<Render::Item> Extract(const Scene::World& world)
         {
             auto items = Render::Extract(world);
+            for (auto& item : items)
+                if (const auto tint = Graph::Highlight(world.Read(world.Find(item.id))))
+                    item.material.tint = *tint;
             for (const auto actor : world.Actors())
                 for (const auto& part : world.Read(actor).components)
                     if (const auto* object = std::get_if<Reflect::Object>(&part.data);
@@ -98,7 +102,14 @@ namespace Ace::Edit
         project.checkRule = [](const std::string& bytecode) {
             RTS::Objective validated(bytecode, 10, 42);
         };
-        project.registerTypes = Reflect::RegisterRTSWorld;
+        project.registerTypes = [](Reflect::Registry& types) {
+            Reflect::RegisterRTSWorld(types);
+            Graph::RegisterActorEvents(types);
+        };
+        project.actionName = "Activate";
+        project.use = [](Scene::World&, const Selection& actors, Graph::Session& scripts) {
+            scripts.Activate(actors);
+        };
         project.initial = Markers;
         project.extract = Extract;
         project.camera.yaw = -.2f;

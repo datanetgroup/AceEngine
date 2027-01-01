@@ -52,6 +52,7 @@ namespace Ace::Edit
             Report();
             return;
         }
+        project.CheckClient(document->Map());
         const auto tool = bin / "AceBuild.exe";
         if (!fs::is_regular_file(tool))
             throw std::runtime_error("Build AceBuild beside AceEditor before packaging");
@@ -147,7 +148,7 @@ namespace Ace::Edit
 
         document->Translate({.25f, 0, 0});
         const auto edit = document->Map().Encode();
-        const auto cooked = Graph::Cook(document->Map());
+        const auto cooked = document->Cook(&created.library);
         press(Action::ShowPackage);
         press(Action::Profile);
         if (stage.shipping)

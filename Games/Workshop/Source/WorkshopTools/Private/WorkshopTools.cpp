@@ -1,4 +1,5 @@
 #include <LevelEditor/Project.h>
+#include <GraphRuntime/ActorEvents.h>
 #include <Mechanisms/Door.h>
 #include <Workshop/Room.h>
 
@@ -10,10 +11,25 @@ namespace Ace::Edit
     void BindWorkshopTools(Project& project)
     {
         project.level = "Studio";
-        project.actionName = "Toggle doors";
+        project.actionName = "Activate";
+        project.inspectors.Add({"workshop.surfaces", "Surface list", AssetsUI::Subject::Mesh,
+            [](const AssetsUI::Snapshot& mesh) {
+                using namespace AssetsUI;
+                Panel rows{Heading{mesh.name}, Note{"Choose a material slot to inspect."}};
+                for (std::size_t i = 0; i < mesh.slots.size(); ++i)
+                {
+                    const auto& slot = mesh.slots[i];
+                    rows.emplace_back(Controls{{{Preview::SelectSlot, slot.name, "Select this mesh slot", i,
+                        i == mesh.selected}}, slot.texture ? "Textured" : "Solid"});
+                }
+                return rows;
+            }});
         project.meshes.insert(Workshop::DoorMesh);
         project.meshes.insert(Workshop::SignalMesh);
-        project.registerTypes = Reflect::RegisterMechanisms;
+        project.registerTypes = [](Reflect::Registry& types) {
+            Reflect::RegisterMechanisms(types);
+            Graph::RegisterActorEvents(types);
+        };
         project.initial = [](const fs::path& game, const Reflect::Registry& types) {
             auto scene = Workshop::Room(game, types);
             const auto path = game / "Content/Graphs/Switch.acegraph";
@@ -28,6 +44,7 @@ namespace Ace::Edit
         project.extract = Workshop::DrawRoom;
         project.use = Workshop::Toggle;
         project.standalone = true;
+        project.supportsAgents = true;
         project.camera.yaw = -.5585f;
         project.camera.tilt = .5585f;
         project.camera.pivot.y = .78f;

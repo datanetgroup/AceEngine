@@ -140,6 +140,30 @@ namespace Ace::Edit
                 }
                 top += 39;
             }
+            if (single && (!defaults || Playing()) && (!search || Match("State Tree AI Blackboard Target", inspector.filter)))
+                top = DrawAgentDetails(c, a, top, length, first);
+            bool heading = false;
+            for (const auto& [key, variable] : inspector.variables)
+            {
+                if (!variable.data.exposed || !Match("Class variables " + variable.name, inspector.filter))
+                    continue;
+                if (!heading)
+                {
+                    heading = true;
+                    Rule(c, x, top, w);
+                    c.Text({a, top + 5, length, 26}, "Class variables", Mint, 13, true);
+                    top += 34;
+                }
+                const auto arg = map.arguments.find({first, key});
+                const bool changed = arg != map.arguments.end();
+                const auto shown = changed ? arg->second : Reflect::Format(variable.data.initial);
+                const int split = length / 2;
+                c.Text({a, top, split - 6, 27}, variable.name, changed ? Mint : Text, 12, changed);
+                InputBox(c, {a + split, top, length - split - 26, 27}, Action::GraphArg, shown, key);
+                Tool(c, {a + length - 24, top, 24, 27}, Action::GraphReset, Icon::Reset,
+                    "Restore the class value", key, false, changed);
+                top += 34;
+            }
             top = DrawFields(c, a, top, length);
             if (!search || Match("Target ID", inspector.filter))
             {

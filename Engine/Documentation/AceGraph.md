@@ -2,7 +2,7 @@
 
 [Ace Editor](Editor.md) · [Native reflection](AceReflect.md) · [Worlds and prefabs](Worlds.md) · [Roadmap](Roadmap.md#engine-milestones)
 
-In a new Blank 3D project, choose **Assets → Classes → + Class** and then **+ Interaction**. The [visual class walkthrough](VisualClasses.md#add-behavior) covers the activation graph, construction preview, timers and live inspection. The Workshop example below uses project-defined events.
+In a 0.5 Blank 3D project, right-click in **Assets** and choose **Visual Class → Actor** for an editable activation graph. You can also choose **Assets → Classes → + Class** and then **+ Interaction**. The [visual class walkthrough](VisualClasses.md#add-behavior) covers the activation graph, construction preview, timers and live inspection. The Workshop example below uses project-defined events.
 
 ## Try the Workshop switch
 
@@ -23,6 +23,22 @@ Select **Door left** and open **AceGraph** or press Ctrl+G. A fresh Studio loads
 4. To try a change, stop and edit the left angle in Details. Play the unsaved value or use **Launch standalone**. Space in the standalone window toggles both doors. Standalone uses compiled graph data embedded in `Standalone.acescene`. Keep the adjacent cooked gallery when the level contains gallery models.
 
 The lamp uses the most recent switch value. A locked door can decline an Open call while the switch and lamp still turn on. The visible lamp changes its surface tint. The directional scene light remains independent.
+
+## Check a compile
+
+Choose **Compile** to run a fresh check even if the graph is already saved. The toolbar briefly shows **Passed** or **Failed** with an attempt number. **Execution** keeps the result for this revision, including the class name, variable count on success and whether edits still need saving. Repeated clicks increment the number. Editing invalidates that result and triggers the automatic check again.
+
+![A successful second compile of Courier after adding the IsFalling Bool](Images/CompileResult.png)
+
+An error tied to a node focuses that node. Read the message in **Execution** and click **Find node** to return to it. Fix the issue and compile again. **Ctrl+S** saves the graph. A new Bool such as `IsFalling` holds its default until graph logic writes a value. Its name alone does not connect it to character movement.
+
+![Failed compile with the missing Bool input highlighted and a Find node button](Images/CompileProblem.png)
+
+## Add nodes from the canvas
+
+Double-click a [visual class](VisualClasses.md#start-with-a-base-class) to edit its graph. Right-click empty canvas to search its node palette. Drag a pin onto empty canvas to see compatible nodes. Select one to insert and connect it in one undoable edit. **Esc** cancels the menu. Right-click a node for actions on the selection. A placed class instance keeps its graph in the class. Open the class to edit it.
+
+AceGraph, [animation states](ContentBrowser.md#preview-an-animation-graph) and [material expressions](AssetEditors.md#make-a-two-slot-material) use the same canvas coordinates, zoom and pin checks. Each tool supplies its own node palette and rules. Animation transitions can return to an earlier state. Material expressions reject cycles. Gameplay graphs retain their execution, data and fixed-tick restrictions.
 
 ## Wire a behavior
 

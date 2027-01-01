@@ -56,6 +56,16 @@ namespace Ace::Edit
             return map;
         };
         project.actors.push_back({prefab, "@NAME@ beacon", DefineSignal});
+        project.inspectors.Add({"@NAME@.slots", "@NAME@ slots", AssetsUI::Subject::Mesh,
+            [](const AssetsUI::Snapshot& mesh) {
+                AssetsUI::Panel rows{AssetsUI::Heading{mesh.name},
+                    AssetsUI::Property{"Triangles", std::to_string(mesh.triangles)},
+                    AssetsUI::Property{"Slots", std::to_string(mesh.slots.size())}};
+                for (const auto& slot : mesh.slots)
+                    rows.emplace_back(AssetsUI::Property{slot.name, slot.texture ?
+                        "Texture #" + std::to_string(slot.texture) : "No texture"});
+                return rows;
+            }});
         const auto count = [](const Document& doc) {
             return std::ranges::count(doc.Map().level.placements, prefab, &Scene::Placement::prefab);
         };

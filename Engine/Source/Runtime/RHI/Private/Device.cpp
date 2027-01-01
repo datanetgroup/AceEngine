@@ -403,6 +403,18 @@ namespace Ace::RHI
                 view->impl->surface.Get(), 0, nullptr);
     }
 
+    void Device::Compose(std::span<const std::uint32_t> pixels, std::span<const Region> regions, InterfaceRect overlay)
+    {
+        const auto [x, y, width, height] = overlay;
+        if (x < 0 || y < 0 || width < 1 || height < 1 || x > impl->width - width || y > impl->height - height)
+            throw std::invalid_argument("Invalid interface overlay");
+        Compose(pixels, regions);
+        const D3D11_BOX area{UINT(x), UINT(y), 0, UINT(x + width), UINT(y + height), 1};
+        const auto first = std::size_t(y) * std::size_t(impl->width) + std::size_t(x);
+        impl->context->UpdateSubresource(impl->surface.Get(), 0, &area, impl->interfacePixels.data() + first,
+            UINT(impl->width * 4), 0);
+    }
+
     void Device::Present()
     {
         if (impl->surface && impl->chain)

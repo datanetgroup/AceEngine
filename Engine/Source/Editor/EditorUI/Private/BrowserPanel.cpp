@@ -45,7 +45,7 @@ namespace Ace::Edit
             c.Picture({rect.x + (rect.w - w) / 2, rect.y + 2 + (area - h) / 2, w, h}, image);
         }
         c.Fill({rect.x + 4, rect.y + area + 2, rect.w - 8, 2}, mesh ? Mint : Orange);
-        c.Text({rect.x + 4, rect.y + rect.h - 27, rect.w - 8, 25}, Filename(entry.path),
+        c.Text({rect.x + 4, rect.y + rect.h - 27, rect.w - 8, 25}, AssetsUI::DisplayPath(Filename(entry.path)),
             selected ? Mint : Text, 12, true, Align::Center);
         if (selected || rect.Has(cursor))
             c.Stroke(rect, selected ? Mint : Subtle, 6);
@@ -83,7 +83,15 @@ namespace Ace::Edit
             if (enabled)
                 Zone(rect, action, hint);
         };
-        if (typing && typing->action >= Action::NewFolder && typing->action <= Action::StoreSearch)
+        if (Editing(Action::NameAsset) || Editing(Action::MoveCreated))
+        {
+            const std::string label = Editing(Action::MoveCreated) ? "Full path / name" :
+                created.parent ? "Child class" : AssetsUI::Describe(created.kind).name;
+            c.Text({14, top, 138, 28}, label, Mint, 13, true);
+            InputBox(c, {155, top, w - 360, 28}, typing->action, {});
+            c.Text({w - 192, top, 182, 28}, "Enter to save   /   Esc to cancel", Subtle, 12);
+        }
+        else if (typing && typing->action >= Action::NewFolder && typing->action <= Action::StoreSearch)
         {
             const auto action = typing->action;
             const auto label = action == Action::NewFolder ? "Folder path" : action == Action::NewTexture ? "Name #RRGGBB"
@@ -94,12 +102,14 @@ namespace Ace::Edit
         }
         else
         {
-            pill({12, top, 73, 28}, Action::ImportAsset, "Import", "Choose a glTF, OBJ, PNG or TGA file", edit, Mint);
-            pill({91, top, 78, 28}, Action::NewFolder, "+ Folder", "New folder below the current folder", edit);
-            pill({175, top, 83, 28}, Action::NewTexture, "+ Texture", "Create a solid color PNG", edit);
-            InputBox(c, {269, top, info - 375, 28}, Action::BrowseFilter,
-                browser.filter.empty() ? "Filter assets or type:mesh" : browser.filter, 0, true);
-            pill({info - 100, top, 89, 28}, Action::StoreSearch, "Save search", "Save the current query",
+            pill({10, top, 60, 28}, Action::AddAsset, "+ Add", "Create a class, graph, data asset or AI asset", edit, Mint);
+            pill({75, top, 57, 28}, Action::ImportAsset, "Import", "Choose a glTF, OBJ, PNG or TGA file", edit);
+            pill({137, top, 66, 28}, Action::NewFolder, "+ Folder", "New folder below the current folder", edit);
+            pill({208, top, 74, 28}, Action::NewTexture, "+ Texture", "Create a solid color PNG", edit);
+            const int save = info < 550 ? 50 : 93;
+            InputBox(c, {289, top, info - 305 - save, 28}, Action::BrowseFilter,
+                browser.filter.empty() ? "Filter assets or type:class" : browser.filter, 0, true);
+            pill({info - save - 10, top, save, 28}, Action::StoreSearch, save == 50 ? "Save" : "Save search", "Save the current query",
                 edit && !browser.filter.empty());
             pill({x, top, 90, 28}, Action::ShowClasses, "Classes", "Create and edit reusable actor classes", !Playing(), Mint);
             if (id && library.At(id).recipe.kind == AssetTools::Kind::Model)
@@ -115,7 +125,18 @@ namespace Ace::Edit
         struct Row { Action action; std::size_t value; std::string label; bool active; Icon icon; };
         std::vector<Row> tree;
         browser.folders = {""};
-        browser.folders.insert(browser.folders.end(), library.Folders().begin(), library.Folders().end());
+        auto folders = library.Folders();
+        const auto addFolder = [&](const std::string& path) {
+            for (auto end = path.find('/'); end != path.npos; end = path.find('/', end + 1))
+                folders.insert(path.substr(0, end));
+            if (!path.empty())
+                folders.insert(path);
+        };
+        for (const auto& pair : classes.library.Entries())
+            addFolder(pair.second.folder);
+        for (const auto& pair : created.library.Entries())
+            addFolder(pair.second.folder);
+        browser.folders.insert(browser.folders.end(), folders.begin(), folders.end());
         for (const auto& path : browser.folders)
         {
             const int depth = path.empty() ? 0 : 1 + int(std::ranges::count(path, '/'));
@@ -151,33 +172,56 @@ namespace Ace::Edit
         }
         Scrollbar(c, {0, y, nav, body}, browser.treeScroll, lines, int(tree.size()));
 
-        const auto results = library.Find(browser.location, browser.filter, browser.collection);
+        const auto results = BrowserItems();
         const int columns = std::max(1, (info - nav - 14) / 126), rows = std::max(1, body / 118);
         const int rowCount = (int(results.size()) + columns - 1) / columns;
+        if (created.reveal)
+        {
+            created.reveal = false;
+            const auto match = std::ranges::find_if(results, [&](const BrowserItem& card) {
+                return (card.action == Action::PickVisual && card.id == created.visual) ||
+                    (card.action == Action::PickRecord && card.id == created.record);
+            });
+            if (match != results.end())
+                browser.scroll = int(match - results.begin()) / columns;
+        }
         browser.scroll = std::min(browser.scroll, std::max(0, rowCount - rows));
         const int dx = (info - nav - 14) / columns, dy = body / rows;
         for (int i = 0; i < columns * rows && i + columns * browser.scroll < int(results.size()); ++i)
-            DrawBrowserCard(c, {nav + 12 + i % columns * dx, y + 4 + i / columns * dy, dx - 10, dy - 7},
-                results[std::size_t(i + columns * browser.scroll)]);
+        {
+            const Rect rect{nav + 12 + i % columns * dx, y + 4 + i / columns * dy, dx - 10, dy - 7};
+            const auto card = results[std::size_t(i + columns * browser.scroll)];
+            if (card.action == Action::BrowseAsset)
+                DrawBrowserCard(c, rect, card.id);
+            else
+                DrawCreatedCard(c, rect, card);
+        }
         Scrollbar(c, {nav, y, info - nav, body}, browser.scroll, rows, rowCount);
         if (results.empty())
         {
             const auto empty = browser.filter.empty() && browser.collection.empty();
-            const auto line = !browser.available ? "Content unavailable" : empty ? "Drop glTF, OBJ, PNG or TGA files here" : "No matching assets";
+            const auto line = !browser.available ? "Content unavailable" : empty ? "Right-click to create or drop files here" : "No matching assets";
             c.Mark(Icon::Folder, {(nav + info) / 2 - 22, y + body / 2 - 51, 44, 44}, Mint);
             c.Text({nav, y + body / 2 - 4, info - nav, 26}, line, Text, 14, true, Align::Center);
             c.Text({nav, y + body / 2 + 23, info - nav, 22}, browser.available
                 ? "Content/" + browser.location : "See Output, then reload the gallery", Subtle, 12, false, Align::Center);
         }
 
+        if (created.visual || created.record)
+        {
+            DrawCreatedInfo(c, {x, y, span, body}, edit);
+            return;
+        }
         if (!id)
         {
             c.Text({x, y + 4, span, 25}, std::to_string(results.size()) + " assets", Text, 14, true);
-            c.Text({x, y + 31, span, 25}, "Select an asset to see its references.", Subtle, 12);
+            c.Text({x, y + 31, span, 25}, "Right-click a folder or choose + Add.", Subtle, 12);
+            if (!created.error.empty() || !classes.error.empty())
+                c.Text({x, y + 57, span, 25}, "Asset load error. See Output.", Red, 12, true);
             return;
         }
         const auto& entry = library.At(id);
-        c.Text({x, y, span - 78, 24}, entry.path, Text, 13, true);
+        c.Text({x, y, span - 78, 24}, AssetsUI::DisplayPath(entry.path), Text, 13, true);
         pill({x + span - 72, y, 72, 23}, Action::OpenAsset, "Inspect", "Open the mesh or texture editor", edit, Mint);
         const int a = (span - 6) / 2;
         pill({x, y + 28, a, 25}, Action::MoveAsset, "Move / rename", "Edit the path relative to Content", edit);
@@ -188,9 +232,9 @@ namespace Ace::Edit
 
         std::vector<std::pair<Id, std::string>> links;
         for (const auto linked : library.Uses(id))
-            links.emplace_back(linked, "Uses   " + library.At(linked).path);
+            links.emplace_back(linked, "Uses   " + AssetsUI::DisplayPath(library.At(linked).path));
         for (const auto linked : library.UsedBy(id))
-            links.emplace_back(linked, "Used by   " + library.At(linked).path);
+            links.emplace_back(linked, "Used by   " + AssetsUI::DisplayPath(library.At(linked).path));
         for (const auto& ref : browser.references)
             links.emplace_back(0, "Used by   " + ref);
         if (links.empty())

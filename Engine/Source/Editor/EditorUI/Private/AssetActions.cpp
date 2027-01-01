@@ -22,6 +22,10 @@ namespace Ace::Edit
         case Action::AssetRedo: RestoreAsset(true); return;
         case Action::AssetCheck: CheckAsset(false); return;
         case Action::AssetSave: CheckAsset(true); return;
+        case Action::AssetInspector:
+            view.inspectorPage = std::size_t(value);
+            view.inspectorOffset = 0;
+            return;
         case Action::AssetMode:
             if (value <= (view.Mesh() ? 4u : 5u))
                 view.mode = int(value);
@@ -49,11 +53,13 @@ namespace Ace::Edit
         case Action::AssetBind:
         case Action::AssetMask:
         {
-            const auto& binding = view.Selected();
-            const auto texture = action == Action::AssetMask ? binding.texture : value;
-            const auto cutoff = action == Action::AssetMask ? (binding.cutoff ? 0u : 128u)
-                : texture ? binding.cutoff : 0u;
             const auto name = view.slots.at(view.slot).first;
+            const auto& recipe = browser.library.At(view.id).recipe;
+            if (action == Action::AssetMask && recipe.materials.slots.contains(name))
+                throw std::invalid_argument("Edit the cutoff in the material graph");
+            const auto texture = action == Action::AssetMask ? view.Selected().texture : value;
+            const auto original = recipe.cutoffs.contains(name) ? recipe.cutoffs.at(name) : 0u;
+            const auto cutoff = action == Action::AssetMask ? (original ? 0u : 128u) : texture ? original : 0u;
             auto draft = browser.library;
             draft.BindTexture(view.id, name, texture, cutoff);
             CommitAsset(std::move(draft), view.id, true);

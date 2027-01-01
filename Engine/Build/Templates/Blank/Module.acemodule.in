@@ -4,7 +4,7 @@
     "role": "Runtime",
     "targets": ["Client", "Editor"],
     "public": ["Renderer", "World", "GraphRuntime"],
-    "private": ["Projects", "Application", "RHI", "Assets", "Reflection", "ScenePlugins"],
+    "private": ["Projects", "Application", "PlayerControl", "AgentAI", "RHI", "Assets", "Reflection", "ScenePlugins"],
     "system": [],
     "sources": ["Public/@PROJECT@/Stage.h", "Private/Stage.cpp", "Private/Startup.cpp"],
     "startup": "automatic"

@@ -4,6 +4,25 @@
 
 A visual class is an actor definition shared across a project. Its root owns the component hierarchy, default properties and optional AceGraph script. A child inherits those defaults and can override individual fields and the script. Each placed actor can override fields again.
 
+## Start with a base class
+
+In a 0.5 Blank 3D project or Workshop, open **Assets** with **Ctrl+B**. Right-click the destination folder, choose **Visual Class**, pick a base and enter a name. The class opens in its own AceGraph editor before you place anything. Each root class gets an **Activate → Set Highlighted** graph. Choose **Preview** to change components and defaults, then **AceGraph** to change behavior.
+
+| Base | Initial components and behavior |
+|---|---|
+| Actor | A box mesh and actor events. |
+| Pawn | A controllable actor with a camera, movement component and exposed `Move speed` variable. |
+| Character | A Pawn with a block figure, eye-level camera and movement along the ground plane. |
+| Camera actor | A camera and a visible marker. |
+| Point light | A light component and a marker. Full lighting controls follow in E12.3. |
+| Trigger volume | A query volume and a marker. Physics overlap events follow in E13. |
+
+![The Courier class graph drives highlighting on activation and sets speed when play begins](Images/CharacterGraph.png)
+
+Create `Courier` from **Character**, then **Save class** and **Back to level**. Right-click its card and choose **Create child class**. Name the child `Scout`. Change the default **Move speed** in Scout's graph, compile and save. This creates a graph override. The parent still has its original default. You can also leave the graph inherited and [apply a preset](ContentBrowser.md#apply-a-data-asset) to individual placements.
+
+Place a Pawn or Character, select it and press **F5**. **F4** toggles possession. Move with **WASD**. A flying Pawn also accepts **Q/E** for height. In the Workshop and Blank standalone clients, press **Tab** to cycle between pawns. Ground movement constrains the vertical axis. Collision and skeletal animation are later milestones.
+
 ## Make a beacon
 
 1. Open a project from [Ace Hub](AceHub.md). Choose **Assets → Classes** or search **visual classes** with **Ctrl+K**.
@@ -40,6 +59,12 @@ In a project created with the updated **Blank 3D** template, you can make a swit
 ### Build and debug a graph
 
 The node palette for **Actor events** has four events. Drag an event and an action into the graph. Connect their square pins to define execution order. Each event needs a connected action. Click **Compile** to find incomplete connections.
+
+Each manual compile shows **Passed** or **Failed** in the toolbar and a numbered result in **Execution**. A diagnostic can take you back to the affected node. A new variable stores the default you assign. To make a Bool such as `IsFalling` change during play, add logic that writes it.
+
+![Compile feedback for a saved Courier class with two variables](Images/CompileResult.png)
+
+You can also assign a [State Tree](CharacterAI.md) to a placed Pawn or Character. Each instance keeps its own target and memory.
 
 | Event | When it runs |
 |---|---|
@@ -105,6 +130,7 @@ An unlinked sender skips delivery. A linked receiver must match the name exactly
 
 ## Saving and sharing
 
+- Version 2 of the class library stores the base and folder. Version 1 entries load as Actors in the root. Keep a separate copy for older editors before saving with 0.5.
 - Share `Content/Classes/Library.aceclasses` with `Content/Levels`, project assets, the startup selection and required plugins. Class IDs stay independent of the local prefab IDs in each level.
 - A class save validates the parent, children, saved levels and open undo histories. An incompatible override or a library changed by another editor prevents the write. Fix the conflict before retrying. Class changes do not mark the linked levels dirty.
 - **Back to level** offers save, discard and cancel for an edited class. With recovery enabled, drafts are stored in `Saved/Editor/ClassRecovery` by class and revision. **Recover draft** restores a draft as an undoable edit.

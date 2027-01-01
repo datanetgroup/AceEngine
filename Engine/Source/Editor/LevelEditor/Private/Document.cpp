@@ -1,4 +1,6 @@
 #include <LevelEditor/Document.h>
+#include <AssetEditor/Definitions.h>
+#include <GraphRuntime/ActorEvents.h>
 #include <World/Fields.h>
 
 #include <AssetTools/Cook.h>
@@ -29,7 +31,7 @@ namespace Ace::Edit
                 std::ifstream previous(path, std::ios::binary);
                 std::string magic;
                 unsigned version{};
-                if (!(previous >> magic >> version) || magic != "AceScene" || version < 1 || version > 4)
+                if (!(previous >> magic >> version) || magic != "AceScene" || version < 1 || version > 5)
                     throw std::runtime_error("Preserving unknown file " + path.string());
             }
             const auto data = map.Encode();
@@ -303,6 +305,8 @@ namespace Ace::Edit
                 if (auto info = Map().Info(source); !info.Empty())
                     map.outliner.emplace(id, std::move(info));
                 map.actorNames.emplace(id, Map().Name(source) + " copy");
+                if (const auto tree = Map().agentTrees.find(source); tree != Map().agentTrees.end())
+                    map.agentTrees.emplace(id, tree->second);
                 for (const auto& [key, value] : Map().arguments)
                     if (key.first == source)
                         map.arguments.emplace(std::pair{id, key.second}, value);
@@ -331,6 +335,7 @@ namespace Ace::Edit
             for (auto id : selection)
             {
                 map.actorNames.erase(id);
+                map.agentTrees.erase(id);
                 map.outliner.erase(id);
             }
             selection.clear();
@@ -508,22 +513,72 @@ namespace Ace::Edit
         return report;
     }
 
-    void Document::Start(Mode purpose)
+    void Document::AssignTree(Id tree)
+    {
+        if (Selected().empty())
+            throw std::invalid_argument("Select a Pawn or Character in the level");
+        Change(tree ? "Assigned State Tree" : "Removed State Tree", [&](Scene::Map& map, const Selection& selection) {
+            for (const auto actor : selection)
+            {
+                if (tree)
+                {
+                    if (!Graph::Movement(Editor().Read(Editor().Find(actor))))
+                        throw std::invalid_argument(map.Name(actor) + " needs a Pawn movement component");
+                    map.agentTrees[actor] = tree;
+                }
+                else
+                    map.agentTrees.erase(actor);
+            }
+        });
+    }
+
+    bool Document::UsesTree(Id tree) const
+    {
+        return std::ranges::any_of(history, [tree](const auto& snapshot) {
+            return std::ranges::any_of(snapshot.map.agentTrees, [tree](const auto& pair) { return pair.second == tree; });
+        });
+    }
+
+    const AI::Agent* Document::Agent(Id actor) const
+    {
+        return agents ? agents->Find(actor) : nullptr;
+    }
+
+    Scene::Map Document::Cook(const AssetsUI::Definitions* definitions) const
+    {
+        auto cooked = Graph::Cook(Map());
+        cooked.treePrograms.clear();
+        for (const auto& [actor, tree] : cooked.agentTrees)
+        {
+            if (!definitions)
+                throw std::invalid_argument("Open the State Tree library to cook this level");
+            if (!Graph::Movement(Editor().Read(Editor().Find(actor))))
+                throw std::invalid_argument(Map().Name(actor) + " needs a Pawn movement component");
+            if (!cooked.treePrograms.contains(tree))
+                cooked.treePrograms.emplace(tree, definitions->Plan(tree).Encode());
+        }
+        return cooked;
+    }
+
+    void Document::Start(Mode purpose, const AssetsUI::Definitions* definitions)
     {
         CheckEditable();
         if (purpose == Mode::Edit)
             throw std::invalid_argument("Choose a play mode");
-        const auto cooked = Graph::Cook(Map());
+        const auto cooked = Cook(definitions);
         auto& world = game->StartPlay();
         try
         {
             scripts = std::make_unique<Graph::Session>(world, cooked);
             scripts->KeepTraces();
             scripts->BeginPlay();
+            if (!cooked.agentTrees.empty())
+                agents = std::make_unique<AI::Session>(world, cooked);
             inspected = Current().selection;
         }
         catch (...)
         {
+            agents.reset();
             scripts.reset();
             game->StopPlay();
             throw;
@@ -535,6 +590,7 @@ namespace Ace::Edit
 
     void Document::Stop()
     {
+        agents.reset();
         scripts.reset();
         inspected.clear();
         game->StopPlay();
@@ -548,20 +604,24 @@ namespace Ace::Edit
             paused = !paused;
     }
 
-    void Document::Step()
+    void Document::Step(Scene::Handle controlled)
     {
         if (mode != Mode::Edit && paused && !scripts->Busy())
         {
+            if (agents)
+                agents->Advance(.05f, controlled);
             World().Tick(.05f);
             scripts->Timers(.05);
             ++ticks;
         }
     }
 
-    void Document::Tick(float seconds)
+    void Document::Tick(float seconds, Scene::Handle controlled)
     {
         if (mode != Mode::Edit && !paused && !scripts->Busy())
         {
+            if (agents)
+                agents->Advance(seconds, controlled);
             World().Tick(seconds);
             scripts->Timers(seconds);
             ++ticks;

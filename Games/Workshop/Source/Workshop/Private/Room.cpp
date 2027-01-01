@@ -1,7 +1,11 @@
 #include <Workshop/Room.h>
 #include "Preview.h"
+#include <GraphRuntime/ActorEvents.h>
 
 #include <Application/Window.h>
+#include <AgentAI/Probe.h>
+#include <AgentAI/Session.h>
+#include <PlayerControl/Controller.h>
 #include <Renderer/Renderer.h>
 #include <ScenePlugins/Bindings.h>
 
@@ -134,16 +138,26 @@ namespace Ace::Workshop
                 item.material.tint = open ? 0x70ffe5 : 0xff9556;
             }
         Finish(items);
+        for (auto& item : items)
+            if (const auto tint = Graph::Highlight(world.Read(world.Find(item.id))))
+                item.material.tint = *tint;
         Scene::PresentPlugins(world, items);
         return items;
     }
 
     void Toggle(Scene::World& world, const std::set<Scene::Id>& actors, Graph::Session& scripts)
     {
+        scripts.Activate(actors);
         Scene::ActivatePlugins(world, actors, scripts);
         const auto handles = world.Actors();
         const bool selected = std::ranges::any_of(handles, [&](auto handle) {
-            return actors.contains(handle.actor) && Door(world.Read(handle));
+            if (!actors.contains(handle.actor))
+                return false;
+            const auto& actor = world.Read(handle);
+            return Door(actor) || std::ranges::any_of(actor.components, [](const auto& part) {
+                const auto* object = std::get_if<Reflect::Object>(&part.data);
+                return object && object->Describe().id == Graph::ActorEvents::Type;
+            });
         });
         for (const auto handle : handles)
         {
@@ -163,16 +177,27 @@ namespace Ace::Workshop
                   std::span<const std::filesystem::path> packs)
     {
         const bool graphCheck = args.size() == 2 && args[1] == "--check-graph";
-        const bool verify = graphCheck || (args.size() == 2 && args[1] == "--check");
+        const bool aiCheck = args.size() == 2 && args[1] == "--check-ai";
+        const bool verify = graphCheck || aiCheck || (args.size() == 2 && args[1] == "--check");
         const bool capture = args.size() == 3 && args[1] == "--capture";
         if (!verify && !capture && args.size() != 1)
-            throw std::invalid_argument("Expected --scene FILE.acescene [--check | --check-graph | --capture FILE.bmp]");
+            throw std::invalid_argument("Expected --scene FILE.acescene [--check | --check-graph | --check-ai | --capture FILE.bmp]");
         const std::filesystem::path path(args.front());
         const auto map = Scene::Map::Load(path, types);
         Scene::GameInstance game;
         game.Editor().Mount(map.Bake());
         auto& world = game.StartPlay();
         Graph::Session scripts(world, map);
+        scripts.BeginPlay();
+        scripts.Run();
+        if (!scripts.Debug().fault.empty())
+            throw std::runtime_error(scripts.Debug().fault);
+        if (aiCheck)
+        {
+            std::cout << AI::Probe(world, map);
+            return 0;
+        }
+        AI::Session agents(world, map);
         const auto use = [&](const std::set<Scene::Id>& actors) {
             Toggle(world, actors, scripts);
             scripts.Run();
@@ -182,7 +207,7 @@ namespace Ace::Workshop
         constexpr int width = 1280, height = 720;
         std::optional<App::Window> window;
         if (!verify && !capture)
-            window.emplace(L"Ace Workshop   |   Space use doors    A D orbit    Wheel zoom    Esc exit", width, height);
+            window.emplace(L"Ace Workshop   |   Space activate    F4 possess    Tab next pawn    WASD move    Wheel zoom    Esc exit", width, height);
         RHI::Device device(window ? window->Handle() : nullptr, width, height);
         Render::Renderer renderer(device);
         Render::Library library;
@@ -238,6 +263,7 @@ namespace Ace::Workshop
                       << stats.visible << " visible parts\n";
             return 0;
         }
+        Player::Controller player;
         using Clock = std::chrono::steady_clock;
         auto last = Clock::now();
         while (window->Poll())
@@ -246,12 +272,13 @@ namespace Ace::Workshop
             const auto dt = std::min(.06f, std::chrono::duration<float>(now - last).count());
             last = now;
             view.Resize(window->Width(), window->Height(), window->DpiScale());
+            player.Update(world, view, Render::Sample(*window, dt));
             for (const auto& event : window->Events())
             {
                 if (event.input == App::Input::Key && event.value == 27)
                     return 0;
                 if (event.input == App::Input::Key && event.value == ' ')
-                    use({});
+                    use(player.Targets());
                 if (event.input == App::Input::Wheel)
                     view.Zoom(float(event.value) / 120);
             }
@@ -260,7 +287,13 @@ namespace Ace::Workshop
                 std::this_thread::sleep_for(std::chrono::milliseconds(25));
                 continue;
             }
-            view.Orbit(dt * float(int(window->Held('D')) - int(window->Held('A'))), 0);
+            if (!player.Controlled())
+                view.Orbit(dt * float(int(window->Held('D')) - int(window->Held('A'))), 0);
+            scripts.Timers(dt);
+            scripts.Run();
+            if (!scripts.Debug().fault.empty())
+                throw std::runtime_error(scripts.Debug().fault);
+            agents.Advance(dt, player.Controlled());
             world.Tick(dt);
             draw();
             device.Present();

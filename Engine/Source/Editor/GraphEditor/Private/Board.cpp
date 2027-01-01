@@ -1,4 +1,5 @@
 #include <GraphEditor/Board.h>
+#include <GraphCanvas/Graph.h>
 
 #include <algorithm>
 
@@ -10,6 +11,63 @@ namespace Ace::Edit
         {
             if (!ok)
                 throw std::invalid_argument(message);
+        }
+
+        GraphCanvas::Pin Describe(Port port, const Graph::Operation& action)
+        {
+            using Graph::Pin;
+            std::string type;
+            switch (port.socket)
+            {
+            case Socket::Next:
+                if (!action.Pure() && action.op != Graph::Op::Return) type = "execution";
+                break;
+            case Socket::Other:
+                if (action.Split()) type = "execution";
+                break;
+            case Socket::In:
+                if (!action.Pure() && !action.Entry()) type = "execution";
+                break;
+            case Socket::Output:
+                if (action.Output() != Pin::None) type = Graph::Name(action.Output());
+                break;
+            case Socket::Input:
+                if (action.Input() != Pin::None) type = Graph::Name(action.Input());
+                break;
+            }
+            return {port.node, GraphCanvas::Key(port.socket), std::move(type),
+                port.socket != Socket::Input && port.socket != Socket::In};
+        }
+
+        Socket Opposite(Socket socket)
+        {
+            switch (socket)
+            {
+            case Socket::Output: return Socket::Input;
+            case Socket::Input: return Socket::Output;
+            case Socket::In: return Socket::Next;
+            default: return Socket::In;
+            }
+        }
+
+        void Link(Graph::Source& draft, Id asset, Port first, Port second)
+        {
+            try
+            {
+                const auto link = GraphCanvas::Schema{}.Connect(Describe(first, draft.nodes.at(first.node).action),
+                    Describe(second, draft.nodes.at(second.node).action));
+                if (Socket(link.from.slot) == Socket::Output)
+                    draft.nodes.at(link.to.node).input = link.from.node;
+                else
+                {
+                    auto& node = draft.nodes.at(link.from.node);
+                    (Socket(link.from.slot) == Socket::Next ? node.next : node.other) = link.to.node;
+                }
+            }
+            catch (const std::invalid_argument& error)
+            {
+                throw Graph::Error(asset, second.node, error.what());
+            }
         }
     }
 
@@ -33,10 +91,24 @@ namespace Ace::Edit
         palette = Graph::Palette(source, doc.Map(), asset);
         std::erase_if(selection, [&](Key key) { return !source.nodes.contains(key); });
         revision = doc.Revision();
-        Compile(doc);
+        lastCompile.clear();
+        Check(doc);
     }
 
     bool Board::Compile(const Document& doc)
+    {
+        Sync(doc);
+        Check(doc);
+        ++compileCount;
+        lastCompile = std::string(compiled ? "Compile succeeded" : "Compile failed") + "    /    "
+            + doc.Map().prefabNames.at(asset) + "    /    #" + std::to_string(compileCount);
+        if (compiled)
+            lastCompile += "    /    " + std::to_string(source.variables.size())
+                + (source.variables.size() == 1 ? " variable" : " variables");
+        return compiled;
+    }
+
+    bool Board::Check(const Document& doc)
     {
         problem = 0;
         compiled = false;
@@ -82,27 +154,17 @@ namespace Ace::Edit
 
     void Board::Connect(Document& doc, Port a, Port b)
     {
-        if (a.socket == Socket::Input || a.socket == Socket::In)
-            std::swap(a, b);
-        const auto& from = source.nodes.at(a.node).action;
-        const auto& to = source.nodes.at(b.node).action;
-        Require(a.node != b.node, "Connect two different nodes");
-        if (a.socket == Socket::Output && b.socket == Socket::Input)
-        {
-            if (from.Output() == Graph::Pin::None || from.Output() != to.Input())
-                throw Graph::Error(asset, b.node, "Expected " + std::string(Graph::Name(to.Input()))
-                    + ", received " + std::string(Graph::Name(from.Output())));
-            Change(doc, "Connected a value", [&](auto& draft) { draft.nodes.at(b.node).input = a.node; });
-            return;
-        }
-        Require((a.socket == Socket::Next || a.socket == Socket::Other) && b.socket == Socket::In,
-            "Connect execution to execution or value to value");
-        Require(!from.Pure() && from.op != Graph::Op::Return && (a.socket != Socket::Other || from.Split())
-            && !to.Pure() && !to.Entry(), "Missing execution pin");
-        Change(doc, "Connected execution", [&](auto& draft) {
-            auto& out = draft.nodes.at(a.node);
-            (a.socket == Socket::Next ? out.next : out.other) = b.node;
-        });
+        Change(doc, a.socket == Socket::Input || a.socket == Socket::Output ? "Connected a value" : "Connected execution",
+            [&](auto& draft) { Link(draft, asset, a, b); });
+    }
+
+    bool Board::Compatible(Port from, const Graph::Operation& action) const
+    {
+        if (!source.nodes.contains(from.node) || !Allows(action))
+            return false;
+        const auto first = Describe(from, source.nodes.at(from.node).action);
+        const auto second = Describe({source.nextNode, Opposite(from.socket)}, action);
+        return !first.type.empty() && first.type == second.type && first.output != second.output;
     }
 
     bool Board::Wired(Port socket) const
@@ -145,10 +207,15 @@ namespace Ace::Edit
         });
     }
 
-    Key Board::Add(Document& doc, const Graph::Operation& action, int x, int y)
+    Key Board::Add(Document& doc, const Graph::Operation& action, int x, int y, std::optional<Port> from)
     {
+        Require(Allows(action), "This operation is unavailable in a deterministic rule graph");
         Key key{};
-        Change(doc, "Added graph node", [&](auto& draft) { key = draft.Add(action, x, y); });
+        Change(doc, from ? "Added and connected graph node" : "Added graph node", [&](auto& draft) {
+            key = draft.Add(action, x, y);
+            if (from)
+                Link(draft, asset, *from, {key, Opposite(from->socket)});
+        });
         selection = {key};
         return key;
     }

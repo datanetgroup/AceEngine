@@ -17,15 +17,6 @@ namespace Ace::Edit
             c.Text({x + 106, y, w - 106, 24}, value, Text, 12, true, Align::Right);
         }
 
-        std::string Size(std::size_t bytes)
-        {
-            if (bytes >= 1048576)
-                return Decimal(double(bytes) / 1048576) + " MiB";
-            if (bytes >= 1024)
-                return Decimal(double(bytes) / 1024) + " KiB";
-            return std::to_string(bytes) + " B";
-        }
-
         std::string Pixels(const Assets::Texture& t)
         {
             return std::to_string(t.width) + " x " + std::to_string(t.height) + " px";
@@ -53,7 +44,8 @@ namespace Ace::Edit
         DrawAssetTabs(c);
         Rule(c, 0, 59, width);
         Separator(c, rightEdge, 60, height - 90);
-        const Rect panel{rightEdge + 17, 74, 316, height - 116};
+        Rect panel{rightEdge + 17, 74, 316, height - 116};
+        view.inspectorArea = {};
         view.viewport = {14, 114, rightEdge - 28, height - 204};
         const auto area = view.viewport;
         const auto tab = [&](int x, int w, Id mode, const char* label) {
@@ -81,7 +73,10 @@ namespace Ace::Edit
             else
                 view.RenderMesh(renderer, gallery, target);
             if (view.page == AssetView::Page::Materials)
-                DrawMeshSettings(c, panel);
+            {
+                if (!DrawInspectorPage(c, panel))
+                    DrawMeshSettings(c, panel);
+            }
             else
                 DrawComparison(c, panel);
         }
@@ -97,7 +92,7 @@ namespace Ace::Edit
                 Subtle, 12, true, Align::Right);
             view.RenderTexture();
             view.Probe(cursor);
-            DrawTextureSettings(c, panel);
+            DrawInspectorPage(c, panel);
         }
         c.Picture(area, view.image);
         c.Stroke(area, Edge);
@@ -151,7 +146,12 @@ namespace Ace::Edit
             "Compare authored detail levels in the same camera");
         AssetButton(c, {x + 160, y + 151, w - 160, 32}, Action::AssetCompare, 2,
             entry.proxy ? "View collision proxy" : "+ Collision proxy", "Overlay a separate collision mesh");
-        Rule(c, x, y + 209, w);
+        const auto binding = entry.recipe.materials.slots.find(view.slots.at(view.slot).first);
+        const bool bound = binding != entry.recipe.materials.slots.end();
+        AssetButton(c, {x, y + 187, w, 26}, Action::MatOpen, 0,
+            bound ? "Edit material   /   " + binding->second.graph : "Open material graph",
+            "Preview a master graph and override parameters for this slot", bound);
+        Rule(c, x, y + 216, w);
         const auto count = view.slots.size();
         c.Text({x, y + 219, w - 85, 24}, "MATERIAL SLOT     " + std::to_string(view.slot + 1)
             + " / " + std::to_string(count), Mint, 12, true);
@@ -169,7 +169,7 @@ namespace Ace::Edit
             if (link.Has(cursor))
                 c.Fill(link, Edge, 4);
             c.Mark(Icon::Link, {x, link.y, 24, 26}, Orange);
-            c.Text({x + 28, link.y, w - 28, 26}, path, Orange, 13);
+            c.Text({x + 28, link.y, w - 28, 26}, AssetsUI::DisplayPath(path), Orange, 13);
             Zone(link, Action::SelectAssetTab, "Inspect texture   " + path, material.texture);
         }
         else
@@ -183,10 +183,10 @@ namespace Ace::Edit
             return;
         }
         AssetButton(c, {x, y + 314, 179, 28}, Action::AssetMask, 0,
-            material.cutoff ? "Mask on    /    128" : "Mask off    /    Opaque",
-            "Toggle a 50 percent alpha cutoff and save this slot", material.cutoff != 0, material.texture != 0);
+            bound ? "Mask set by graph" : material.cutoff ? "Mask on    /    128" : "Mask off    /    Opaque",
+            "Toggle a 50 percent alpha cutoff and save this slot", material.cutoff != 0, !bound && material.texture != 0);
         AssetButton(c, {x + 186, y + 314, w - 186, 28}, Action::AssetBind, 0, "Clear texture",
-            "Save the slot with a plain white surface", false, material.texture != 0);
+            "Remove the texture, keeping any assigned material graph", false, material.texture != 0);
         Rule(c, x, y + 356, w);
         c.Text({x, y + 366, w, 22}, "Select a texture to apply and save", Subtle, 12, true);
         InputBox(c, {x, y + 395, w, 28}, Action::AssetQuery, view.filter.empty() ? "Filter project textures" : view.filter, 0, true);
@@ -204,7 +204,7 @@ namespace Ace::Edit
             const auto active = id == material.texture;
             c.Fill(row, active ? Active : row.Has(cursor) ? Edge : Tile, 5);
             c.Picture({x + 4, row.y + 4, 33, 33}, browser.images.at(id));
-            c.Text({x + 47, row.y, w - 89, 41}, library.At(id).path, active ? Mint : Text, 12, active);
+            c.Text({x + 47, row.y, w - 89, 41}, AssetsUI::DisplayPath(library.At(id).path), active ? Mint : Text, 12, active);
             if (active)
                 c.Mark(Icon::Check, {row.x + row.w - 30, row.y + 7, 24, 25}, Mint);
             else
@@ -213,45 +213,4 @@ namespace Ace::Edit
         Scrollbar(c, view.choices, view.scroll, shown, int(matches.size()));
     }
 
-    void Workspace::DrawTextureSettings(Canvas& c, Rect panel)
-    {
-        const auto& view = assetView;
-        const int x = panel.x, y = panel.y, w = panel.w;
-        c.Text({x, y, w, 24}, "COOKED TEXTURE", Orange, 12, true);
-        Property(c, x, y + 28, w, "Dimensions", Pixels(view.texture));
-        Property(c, x, y + 52, w, "Format", "RGBA8    /    Straight alpha");
-        Property(c, x, y + 76, w, "Color data", "sRGB    /    Linear alpha");
-        Property(c, x, y + 100, w, "Sampling", "Bilinear    /    Repeat");
-        Property(c, x, y + 124, w, "Full level", Size(view.texture.pixels.size() * 4));
-        Rule(c, x, y + 162, w);
-        c.Text({x, y + 174, w, 24}, "PREVIEW ONLY", Mint, 12, true);
-        c.Text({x, y + 201, w, 22}, "Only the original level ships with the mesh.", Subtle, 12);
-        const int row = y + 236, col = (w - 8) / 2;
-        AssetButton(c, {x, row, 36, 28}, Action::AssetMip, Id(std::max(0, view.mip - 1)), "-",
-            "Preview a larger mip level", false, view.mip > 0);
-        c.Text({x + 38, row, w - 76, 28}, "Mip " + std::to_string(view.mip) + " / " + std::to_string(view.maxMip)
-            + "     " + Pixels(view.Level()), Text, 12, true, Align::Center);
-        AssetButton(c, {x + w - 36, row, 36, 28}, Action::AssetMip, Id(view.mip + 1), "+",
-            "Preview a smaller mip level", false, view.mip < view.maxMip);
-        AssetButton(c, {x, row + 41, col, 30}, Action::AssetSampling, 0, view.nearest ? "Nearest" : "Bilinear",
-            "Switch between nearest texel and bilinear sampling", view.nearest);
-        AssetButton(c, {x + col + 8, row + 41, col, 30}, Action::AssetLinear, 0, view.linear ? "Linear values" : "sRGB values",
-            "Compare encoded sRGB bytes with linear channel values", view.linear);
-        AssetButton(c, {x, row + 79, col, 30}, Action::AssetCompress, 0, view.compress ? "BC1 preview" : "Uncompressed",
-            "Compare with a BC1 block palette and one-bit alpha", view.compress);
-        c.Text({x + col + 8, row + 79, col, 30}, Size(view.storedBytes), Text, 13, true, Align::Right);
-        Rule(c, x, row + 125, w);
-        c.Text({x, row + 139, w, 25}, "TEXEL", Orange, 12, true);
-        if (view.texel.x < 0)
-            c.Text({x, row + 171, w, 24}, "Move over the image to sample RGBA.", Subtle, 12);
-        else
-        {
-            c.Fill({x, row + 175, 47, 47}, view.sample & 0xffffff, 5);
-            c.Text({x + 61, row + 171, w - 61, 24}, "X " + std::to_string(view.texel.x) + "    Y "
-                + std::to_string(view.texel.y), Subtle, 12);
-            const auto channel = [&](unsigned bit) { return std::to_string((view.sample >> bit) & 255); };
-            c.Text({x + 61, row + 197, w - 61, 24}, "R " + channel(16) + "   G " + channel(8) +
-                "   B " + channel(0) + "   A " + channel(24), Text, 13, true);
-        }
-    }
 }

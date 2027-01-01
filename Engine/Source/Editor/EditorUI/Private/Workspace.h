@@ -5,8 +5,10 @@
 #include "LevelFiles.h"
 #include "Preferences.h"
 
+#include <AssetEditor/Definitions.h>
 #include <AssetTools/Content.h>
 #include <GraphEditor/Board.h>
+#include <MaterialEditor/Document.h>
 #include <LevelEditor/Outliner.h>
 #include <LevelEditor/Project.h>
 #include <LevelEditor/VisualClasses.h>
@@ -37,10 +39,24 @@ namespace Ace::Edit
         ShowActors, ActorQuery, ActorCount, ActorSpacing, PickActor, PlaceRow,
         ShowAssets, BrowseFolder, BrowseCollection, BrowseSearch, BrowseAsset, BrowseMesh, BrowsePlace, BrowseLink, BrowseFilter,
         OpenAsset, SelectAssetTab, CloseAssetTab, AssetUndo, AssetRedo, AssetCheck, AssetSave,
-        AssetViewport, AssetMode, AssetFrame, AssetFront, AssetPivot, AssetBounds, AssetSlot, AssetQuery,
+        AssetViewport, AssetInspector, AssetMode, AssetFrame, AssetFront, AssetPivot, AssetBounds, AssetSlot, AssetQuery,
         AssetMip, AssetLinear, AssetSampling, AssetCompress, AssetZoom, AssetIsolate,
         AssetCompare, AssetLevel, AssetOverlay, AssetAttach, AssetDetach, AssetBind, AssetMask,
         ImportAsset, NewFolder, NewTexture, MoveAsset, ReimportAsset, TagAsset, StoreSearch, DeleteAsset, ConfirmDelete,
+        AddAsset, ChooseBase, CreateAsset, NameAsset, PickVisual, PickRecord, EditCreated, DeriveClass,
+        MoveCreated, DeleteCreated, ConfirmCreated, ApplyRecord,
+        DefinitionBack, DefinitionUndo, DefinitionRedo, DefinitionSave, AddField, FieldName, FieldValue, RemoveField,
+        AddState, StateNode, StatePort, StateName, StateEntry, RemoveState, StateFrame, StatePan,
+        StateSpeed, StateStep, StateReset, LinkTest, LinkSpeed, RemoveLink,
+        AIEdit, AIAssign, AIClear, AIChooseTree, AIChooseBoard, AIChooseQuery, AISetBoard, AISetQuery,
+        AIOrigin, AISetOrigin, AICandidates, AISetCandidates, AIRank, AIMinimum, AIMaximum, AIMemory, AIStopDistance,
+        AIPickState, AIAddState, AIRemoveState, AIName, AIParent, AISetParent, AIEarlier, AILater,
+        AITest, AISetTest, AITestKey, AISetTestKey, AIValue, AITask, AISetTask, AIWrite, AISetWrite,
+        AIAddLink, AITarget, AISetTarget, AIRemoveLink, AIUpLink, EndCreated,
+        MatOpen, MatBack, MatSave, MatUndo, MatRedo, MatDiscard, MatCancel, MatSaveBack,
+        MatMenu, MatNew, MatRename, MatBind, MatRemove, MatUnbind, MatSlot, MatShading, MatCutoff,
+        MatAdd, MatDelete, MatNode, MatPort, MatPan, MatFrame, MatIsolate,
+        MatValue, MatParameter, MatOverride, MatReset, EndMaterial,
         ShowClasses, NewClass, ClassFromActor, ChildClass, FilterClasses, PickClass, OpenClass, PlaceClass,
         ClassBack, ClassCancel, ClassDiscard, SaveClassAndBack, ClassParent, ClassInheritGraph,
         ClassInteraction, ClassRebuild, ClassPart, ClassOffset, ClassRecover,
@@ -62,7 +78,7 @@ namespace Ace::Edit
         bool PlacesActor() const
         {
             return action == Action::Inspect || action == Action::BrowseMesh
-                || action == Action::PickActor || action == Action::PickClass;
+                || action == Action::PickActor || action == Action::PickClass || action == Action::PickVisual;
         }
     };
 
@@ -94,6 +110,9 @@ namespace Ace::Edit
         void ExerciseOutliner();
         void ExerciseDetails();
         void ExerciseContent();
+        void ExerciseCreation(bool reopened, bool capture);
+        void ExerciseMaterials(bool reopened, bool capture);
+        void ExerciseAI(bool reopened, bool capture);
         void ExercisePlacement();
         void ExerciseLevels(bool reopened);
         void ExerciseClasses(bool reopened);
@@ -108,6 +127,7 @@ namespace Ace::Edit
         const Document& Level() const { return *document; }
 
     private:
+        friend struct CheckDriver;
         using Clock = std::chrono::steady_clock;
         const Project& project;
         fs::path root, folder, bin, scenePath, recoveryPath, configPath, hub;
@@ -319,6 +339,7 @@ namespace Ace::Edit
             std::optional<std::size_t> tint, mesh;
             Color rgb{};
             Id component{}, asset{};
+            std::map<Key, Graph::Declaration> variables;
             bool parts{}, meshes{};
         } inspector;
         void DetailAction(Action action, Id value);
@@ -358,7 +379,7 @@ namespace Ace::Edit
         void DrawMeshSettings(Canvas& c, Rect panel);
         void DrawComparison(Canvas& c, Rect panel);
         void CompareMesh(Action action, Id value);
-        void DrawTextureSettings(Canvas& c, Rect panel);
+        bool DrawInspectorPage(Canvas& c, Rect& panel);
         void AssetButton(Canvas& c, Rect rect, Action action, Id value, const std::string& label,
                          const std::string& hint, bool active = false, bool enabled = true);
         void Browse(Action action, Id value);
@@ -372,6 +393,111 @@ namespace Ace::Edit
         const Thumbnail& ModelImage(Id id, bool mesh, bool visualClass = false);
         static Thumbnail TextureImage(const Assets::Texture& texture);
 
+        struct SurfaceEditor
+        {
+            std::optional<Materials::Document> doc;
+            AssetViewState prior;
+            GraphCanvas::View view;
+            Rect area;
+            Materials::Key node = Materials::Surface;
+            bool fit{}, closing{};
+            std::string renderError;
+            Thumbnail lastPreview;
+        } surfaceEditor;
+        static Id MaterialPortId(Materials::Port port)
+        {
+            return (Id(port.node) << 8) | (Id(port.socket) << 1) | Id(port.output);
+        }
+        static Materials::Port MaterialPort(Id value)
+        {
+            return {Materials::Key(value >> 8), Materials::Key((value >> 1) & 127), (value & 1) != 0};
+        }
+        void OpenMaterial();
+        void MaterialChanged(bool focus = false);
+        bool RenderMaterial();
+        void SaveMaterial();
+        void LeaveMaterial();
+        bool CloseMaterial();
+        void ShowMaterialMenu(Point point, bool masters);
+        void MaterialAction(Action action, Id value);
+        void MaterialCommit(Action action, Id value);
+        void MaterialRelease(const Button& button, Point point);
+        void DrawMaterial(Canvas& c);
+        void DrawMaterialGraph(Canvas& c);
+        void DrawMaterialInspector(Canvas& c, Rect panel);
+
+        struct CreatedAssets
+        {
+            AssetsUI::Definitions library;
+            std::string error;
+            Id visual{}, record{}, parent{};
+            AssetsUI::Kind kind{};
+            bool confirm{}, reveal{};
+        } created;
+        struct DefinitionEditor
+        {
+            Id id{};
+            std::deque<AssetsUI::Definition> undo, redo;
+            GraphCanvas::View view;
+            Rect area;
+            Key node{}, current{};
+            float speed{};
+            int scroll{}, listScroll{};
+            bool fit{};
+            Id origin{}, pending{};
+        } definition;
+        std::optional<DefinitionEditor> parentTree;
+        struct BrowserItem { Action action; Id id; };
+        std::vector<BrowserItem> BrowserItems() const;
+        void DrawCreatedCard(Canvas& c, Rect rect, BrowserItem item);
+        void DrawCreatedInfo(Canvas& c, Rect rect, bool edit);
+        void CreatedAction(Action action, Id value);
+        void CreatedCommit(Action action, Id value);
+        void CheckName(const std::string& path, Id visual = 0, Id record = 0, Id imported = 0) const;
+        void PickCreated(bool visual, Id id, bool reveal = false);
+        void OpenDefinition(Id id);
+        void SaveDefinition(AssetsUI::Definition item);
+        void RestoreDefinition(bool redo);
+        void DefinitionAction(Action action, Id value);
+        void DefinitionCommit(Action action, Id value);
+        void DrawDefinition(Canvas& c);
+        void DrawStates(Canvas& c, const AssetsUI::Definition& item);
+        void AIAction(Action action, Id value);
+        void AICommit(Action action, Id value);
+        void AIChoices(Action action, Id value);
+        void DrawStateTree(Canvas& c, const AssetsUI::Definition& item);
+        void DrawStateInspector(Canvas& c, Rect area, const AssetsUI::Definition& item);
+        void DrawQuery(Canvas& c, const AssetsUI::Definition& item);
+        void DrawBlackboard(Canvas& c, Rect area, Id id);
+        int DrawAgentDetails(Canvas& c, int x, int y, int w, Id actor);
+        void StateRelease(const Button& button, Point point);
+        void ApplyRecord();
+        struct MenuItem
+        {
+            Action action;
+            Id value;
+            std::string title, description;
+            Icon icon;
+        };
+        struct ContextMenu
+        {
+            Point origin{};
+            Rect area{};
+            std::string title, filter;
+            std::optional<Port> originPin;
+            std::vector<MenuItem> items;
+            std::vector<std::size_t> visible;
+            int scroll{}, selected{}, rows{};
+            bool Open() const { return !title.empty(); }
+        } menu;
+        void ShowCreateMenu(Point point, bool bases = false, bool selection = false);
+        void ShowGraphMenu(Point point, std::optional<Port> from = {});
+        bool RightClick(Point point);
+        void MenuInput(const App::Event& event, Point point);
+        void UpdateMenu();
+        void DrawMenu(Canvas& c);
+        void InvokeMenu(std::size_t index);
+
         Board graph;
         bool graphOpen{}, fitGraph{};
         int paletteScroll{}, inspectorScroll{};
@@ -379,7 +505,7 @@ namespace Ace::Edit
         std::vector<std::string> macros;
         void ScanMacros();
         void SaveMacro(const std::string& name);
-        void AddPaletteItem(Action action, Id value, Point point);
+        void AddPaletteItem(Action action, Id value, Point point, std::optional<Port> from = {});
         Point pan{};
         float zoom = 1;
         Id part{};

@@ -79,6 +79,8 @@ namespace Ace::Edit
 
     void Workspace::InspectAsset(Id id, bool reveal)
     {
+        created.visual = created.record = 0;
+        created.confirm = created.reveal = false;
         browser.selected = id;
         browser.confirm = 0;
         browser.linksScroll = 0;
@@ -116,7 +118,7 @@ namespace Ace::Edit
     {
         if (files.empty())
             return;
-        if (assetView.id)
+        if (assetView.id || definition.id)
         {
             Log("Return to Assets before dropping new files");
             return;
@@ -146,6 +148,9 @@ namespace Ace::Edit
                         continue;
                     selected = draft.Import(path, browser.location);
                 }
+            for (const auto& [id, entry] : draft.Entries())
+                if (!browser.library.Entries().contains(id))
+                    CheckName(AssetsUI::DisplayPath(entry.path), 0, 0, id);
             SaveLibrary(std::move(draft), selected, true);
             browser.filter.clear();
             browser.collection.clear();
@@ -228,7 +233,7 @@ namespace Ace::Edit
         }
         case Action::NewFolder: field("New folder"); break;
         case Action::NewTexture: field("Amber #FFB64E"); break;
-        case Action::MoveAsset: field(library.At(id).path); break;
+        case Action::MoveAsset: field(AssetsUI::DisplayPath(library.At(id).path)); break;
         case Action::TagAsset: field(browser.collection.empty() ? "Favorites" : browser.collection); break;
         case Action::StoreSearch: field(browser.filter); break;
         case Action::DeleteAsset:
@@ -303,10 +308,17 @@ namespace Ace::Edit
             auto name = text.substr(0, pos);
             if (!name.ends_with(".png"))
                 name += ".png";
+            CheckName(AssetsUI::DisplayPath(inFolder(name)));
             id = draft.Solid(inFolder(name), color);
             break;
         }
-        case Action::MoveAsset: draft.Move(id, text); break;
+        case Action::MoveAsset:
+        {
+            const auto path = AssetsUI::RenamePath(text, draft.At(id).path);
+            CheckName(AssetsUI::DisplayPath(path), 0, 0, id);
+            draft.Move(id, path);
+            break;
+        }
         case Action::TagAsset: draft.Collect(id, text); break;
         case Action::StoreSearch: draft.SaveSearch(text, browser.filter); break;
         default: return;

@@ -44,7 +44,7 @@ namespace Ace::Edit
     std::string Workspace::MeshName(Id id) const
     {
         if (browser.library.Entries().contains(id))
-            return browser.library.At(id).path;
+            return AssetsUI::DisplayPath(browser.library.At(id).path);
         if (id == Render::Box) return "Box";
         if (id == Render::Spindle) return "Spindle";
         const auto& names = document->Map().prefabNames;

@@ -16,6 +16,22 @@ Stop play and press **Ctrl+B** to open the Content Browser. Double-click an impo
 
 Each open tab keeps up to 32 edits. Undo preserves the current asset name and collections. Deleting an unused asset removes any saved undo or redo steps that would bring back a broken link. **Reimport gallery** reloads the whole index and closes all tabs. Use the tab's **Reimport** button to replace one source and keep its history.
 
+## Make a two-slot material
+
+1. Import `Engine/Content/Tests/Medallion.obj`, then double-click **Medallion**. Select the **Inset** slot and choose **Open material graph**. Choose **+ New master graph**, enter `Enamel` and press **Enter**.
+2. Select the **Tint** node. In **Details**, set **Master value** to `#209C96`. The preview shows the teal inset. The parameter name exposes the value for individual slots. Clear the name to make a constant private after resetting its overrides.
+3. Switch to **Rim** using the slot arrows. Choose **Assign or create…** and select **Enamel**. Select the tint node and set **Rim override** to `#E9A33D`. Select **Metallic** and set its Rim override to `0.8`. Switch back to Inset to check its original values. **Reset** on an override restores the shared value.
+4. Right-click the canvas and search for **Saturate**. Drag the Roughness node's output to that node's input, then drag its output to **Surface → Roughness**. Click the **Base tint** input to break its connection. The output shows the error and the preview keeps the last valid result. Repair it by connecting the tint again or press **Ctrl+Z**.
+5. Choose **Save material** or press **Ctrl+S** to validate and publish the mesh's graphs and bindings together. Use **< Mesh** or **Esc** to return to the mesh inspector. Press **Esc** again to return to Assets. Place the medallion and save the level.
+
+![One material graph gives the medallion a teal inset and a gold rim](Images/MaterialGraph.png)
+
+**Editing.** Drag nodes to move them, drag the background to pan, scroll to zoom and press **F** to fit. Click a pin to remove its wires. Color pins are violet and scalar pins are blue. Operations accept typed inputs and reject cycles. Select **Surface** to inspect compiled values. **Isolate slot** hides other parts in the preview.
+
+**Scope.** A master belongs to one mesh. Changes to a shared value propagate to slots without an override. The imported texture stays on the slot. The master controls opaque, masked or translucent shading. Masked graphs accept a cutoff from 1 to 255. **Assign or create… → Use imported surface** detaches a slot and removes its overrides. You can remove a master after detaching all its slots.
+
+**History.** The material editor keeps invalid work in a draft. Exit with unsaved edits to save, discard or cancel. Undo inside the graph steps through draft edits. After saving and returning to the mesh, one mesh-tab undo restores the entire prior recipe. Only validated surface values and the selected shader variant go into the game.
+
 ## Try a masked arrow
 
 1. Open a Blank 3D project from [Ace Hub](AceHub.md). Drop `Arrow.obj` and `Arrow.tga` together from the SDK's `Engine/Content/Tests` folder. You can also use **Import** once per file.
@@ -71,4 +87,4 @@ The runtime currently uses the original uncompressed RGBA8 level with straight a
 
 Choose **Reimport** and select a replacement with the same extension. OBJ slots keep their IDs by name. A replacement that removes a bound slot or its UVs fails and leaves the previous mesh active. Clear that binding first if the removal was intentional. Reimport a texture separately to change its pixels. Mesh links, collections, class references, preview links and placements use stable project IDs.
 
-Share `Content/Assets/Library.aceassets` and `Content/Assets/Sources` together. Libraries using OBJ, TGA or comparison links write **AceContent 2**. This editor also reads version 1. Keep a project backup before saving new features with an older editor still in use.
+Share `Content/Assets/Library.aceassets` and `Content/Assets/Sources` together. A material graph requires **AceContent 3**. OBJ, TGA or comparison links without graphs use **AceContent 2**. The editor also reads version 1. Keep a project backup before saving new features with an older editor still in use.

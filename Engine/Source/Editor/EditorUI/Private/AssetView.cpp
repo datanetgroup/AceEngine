@@ -1,4 +1,5 @@
 #include "AssetView.h"
+#include <AssetEditor/TexturePreview.h>
 
 #include <algorithm>
 #include <cmath>
@@ -43,9 +44,7 @@ namespace Ace::Edit
             if (it == package.textures.end())
                 throw std::invalid_argument("Texture is missing from the preview package");
             texture = std::move(*it);
-            maxMip = 0;
-            for (auto size = std::max(texture.width, texture.height); size > 1; size /= 2)
-                ++maxMip;
+            maxMip = AssetsUI::LastMip(texture);
             mip = std::clamp(mip, 0, maxMip);
             PrepareTexture();
             return;
@@ -122,7 +121,8 @@ namespace Ace::Edit
         Invalidate();
     }
 
-    void AssetView::RenderMesh(const Render::Renderer& renderer, const Render::Library& gallery, RHI::Device& device)
+    void AssetView::RenderMesh(const Render::Renderer& renderer, const Render::Library& gallery, RHI::Device& device,
+                               const std::map<std::string, AssetTools::Materials::Compiled>& surfaces)
     {
         const auto w = viewport.w, h = viewport.h;
         if (image.width == w && image.height == h)
@@ -142,6 +142,22 @@ namespace Ace::Edit
         const auto shown = !edges && comparison.id ? comparison.id : id;
         const std::array single{Render::Item{1, shown, {}, {}}};
         auto parts = gallery.Expand(single);
+        if (!surfaces.empty())
+        {
+            if (parts.size() != model.parts.size())
+                throw std::invalid_argument("Mesh parts changed during material preview");
+            std::map<Id, const AssetTools::Materials::Compiled*> bindings;
+            for (const auto& [name, key] : slots)
+                bindings.emplace(key, &surfaces.at(name));
+            for (std::size_t i = 0; i < parts.size(); ++i)
+            {
+                const auto& source = *bindings.at(model.parts[i].slot);
+                auto& material = parts[i].material;
+                material.tint = source.color;
+                material.cutoff = source.cutoff;
+                material.finish = source.finish;
+            }
+        }
         if (isolate && page == Page::Materials && parts.size() == model.parts.size())
             for (std::size_t i = 0; i < parts.size(); ++i)
                 parts[i].hidden = model.parts[i].slot != Selected().slot;

@@ -206,6 +206,23 @@ namespace Ace::Edit
         Require(assetView.id == arrow && assetView.triangles == 5 && assetView.vertices == 7 &&
             assetView.bounds.low == Scene::Vec3{-1, 0, 0} && assetView.bounds.high == Scene::Vec3{1, 1, 0},
             "OBJ dimensions or polygon count");
+        const auto providers = project.inspectors.Keys(AssetsUI::Subject::Mesh);
+        if (!providers.empty())
+        {
+            const auto openTabs = browser.tabs.size();
+            for (std::size_t i = 0; i < providers.size(); ++i)
+            {
+                click(Action::AssetInspector, i + 1);
+                Require(assetView.inspectorPage == i + 1 && assetView.inspectorArea.h > 0 && assetView.id == arrow,
+                    "plugin inspector could not read the active mesh");
+                if (providers[i] == "workshop.surfaces")
+                    click(Action::AssetSlot, 0);
+                std::cout << "Inspected " << providers[i] << " through the public asset inspector API\n";
+            }
+            click(Action::AssetInspector, 0);
+            Require(!assetView.inspectorPage && assetView.id == arrow && browser.tabs.size() == openTabs,
+                "changing inspectors lost the mesh tab");
+        }
         enter(Action::AssetQuery, "arrow");
         click(Action::AssetBind, paint);
         click(Action::AssetMask);

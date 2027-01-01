@@ -29,6 +29,16 @@ namespace Ace::Graph
         void ToggleHighlight() { highlighted = !highlighted; }
     };
 
+    // The local controller reads these reflected values from the current play instance.
+    struct PawnMovement
+    {
+        static constexpr Reflect::Id Type = 0xace00002u;
+        enum Member : Reflect::Id { Speed = 1, Grounded };
+        float speed = 5.f;
+        bool grounded{};
+    };
+
+    const PawnMovement* Movement(const Scene::Actor& actor);
     void RegisterActorEvents(Reflect::Registry& types);
     std::optional<unsigned> Highlight(const Scene::Actor& actor);
 }

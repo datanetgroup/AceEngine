@@ -4,7 +4,7 @@
     "role": "Runtime",
     "targets": ["Client", "Editor"],
     "public": ["Renderer", "World", "GraphRuntime"],
-    "private": ["Application", "RHI", "Projects", "Mechanisms", "Reflection", "Viewport", "Assets", "ScenePlugins"],
+    "private": ["Application", "RHI", "Projects", "Mechanisms", "Reflection", "Viewport", "PlayerControl", "AgentAI", "Assets", "ScenePlugins"],
     "system": [],
     "sources": [
         "Public/Workshop/Room.h",

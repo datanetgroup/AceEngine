@@ -22,10 +22,13 @@ file(COPY "${source}/Engine/Config/BaseEngine.ini" DESTINATION "${root}/Engine/C
 
 set(plugin "${root}/Engine/Plugins/Runtime/ColorLab")
 set(tints "${plugin}/Source/Tints")
-file(WRITE "${plugin}/ColorLab.aceplugin" [=[{
-    "schema":1,"name":"ColorLab","engine":"0.4","version":"1.0",
+file(STRINGS "${root}/Engine/Build/Version.txt" version LIMIT_COUNT 1)
+string(REGEX MATCH "^[0-9]+[.][0-9]+" series "${version}")
+string(CONFIGURE [=[{
+    "schema":1,"name":"ColorLab","engine":"@series@","version":"1.0",
     "dependencies":[],"modules":["Tints"],"programs":[]}
-]=])
+]=] color_lab @ONLY)
+file(WRITE "${plugin}/ColorLab.aceplugin" "${color_lab}")
 file(WRITE "${tints}/Tints.acemodule" [=[{
     "schema":1,"name":"Tints","role":"Runtime","targets":["Client"],"public":[],"private":[],"system":[],
     "sources":["Private/Paint.cpp","Public/Tints/Paint.h","Public/Tints/Value.h"]}

@@ -1,4 +1,7 @@
+#include <AssetEditor/Definitions.h>
 #include <LevelEditor/Document.h>
+#include <LevelEditor/Project.h>
+#include <GraphRuntime/ActorEvents.h>
 #include <LevelEditor/VisualClasses.h>
 #include <TestSupport/Checks.h>
 #include <World/Fields.h>
@@ -6,6 +9,8 @@
 #include <array>
 #include <chrono>
 #include <fstream>
+#include <iomanip>
+#include <sstream>
 
 namespace
 {
@@ -30,6 +35,94 @@ void RunClassTests()
         Reflect::Range{0, 180}, 0}, &Pivot::angle);
     schema.Add({3, "Rotate", "", true, true}, &Pivot::Rotate);
     registry.Register(std::move(schema));
+    Graph::RegisterActorEvents(registry);
+    {
+        using namespace AssetsUI;
+        const auto dir = root / "Bases";
+        auto classes = ClassLibrary::Open(dir, registry);
+        for (const auto& type : Types)
+        {
+            if (!type.placeable)
+            {
+                ExpectThrow([&] { classes.NewClass(type.kind, "", "Invalid", registry); }, "Placed a data type");
+                continue;
+            }
+            const auto id = classes.NewClass(type.kind, "Actors", type.name, registry);
+            Check(!classes.Script(id).empty() && classes.At(id).base == type.kind, "Missing class-specific graph");
+            auto cooked = Graph::Cook(classes.Preview(id));
+            Check(cooked.scripts.contains(1), "Class graph did not cook");
+        }
+        const auto hero = classes.NewClass(Kind::Character, "Actors/People", "Courier", registry);
+        const auto childId = classes.Child("Scout", hero);
+        Check(IsA(classes.At(childId).base, Kind::Pawn) && IsA(Kind::Character, Kind::Actor)
+              && !IsA(Kind::Actor, Kind::Pawn), "Lost class hierarchy");
+        ExpectThrow([&] { classes.Remove(hero); }, "Deleted a parent");
+        ExpectThrow([&] { classes.Move(childId, "actors/People", "COURIER"); }, "Accepted ambiguous sibling");
+        ExpectThrow([&] { classes.Move(childId, "../Outside", "Invalid"); }, "Accepted traversal");
+        classes.Move(hero, "People", "Runner");
+        classes.Save();
+        const auto savedBases = ClassLibrary::Open(dir, registry);
+        Check(savedBases.At(hero).folder == "People" && savedBases.At(hero).name == "Runner" &&
+            savedBases.At(childId).parent == hero && savedBases.Script(childId) == classes.Script(hero),
+            "Class identity, parent or script changed");
+        Document preview(savedBases.Preview(childId));
+        const auto speed = preview.Script(1).variables.begin()->first;
+        preview.Select({1});
+        const auto clean = preview.Revision();
+        ExpectThrow([&] { preview.ApplyData({{"Movement", 7.f}}); }, "Applied an unrelated field");
+        ExpectThrow([&] { preview.ApplyData({{"Move speed", 7}}); }, "Applied the wrong data type");
+        Check(preview.Revision() == clean && preview.Map().arguments.empty(), "Failed preset changed the scene");
+        Check(preview.ApplyData({{"Move speed", 7.f}, {"Unrelated", true}}) == 1, "Missing matching field");
+        Check(preview.Map().arguments.contains({1, speed}) && preview.Undo() && preview.Revision() == clean &&
+              preview.Map().arguments.empty() && preview.Redo(), "Preset undo or redo lost the variable");
+        preview.Start(Mode::Play);
+        preview.Scripts().Run();
+        auto& world = preview.World();
+        const auto owner = world.Find(1);
+        const auto* movement = Graph::Movement(world.Read(owner));
+        Check(movement && movement->grounded && movement->speed == 7.f, "Character graph did not set its movement speed");
+        preview.Scripts().Activate({1});
+        preview.Scripts().Run();
+        Check(Graph::Highlight(world.Read(owner)).has_value(), "Character activation failed");
+        preview.Stop();
+        Check(!Graph::Highlight(preview.Editor().Read(preview.Editor().Find(1))), "Leaked class event state");
+
+        auto assets = Definitions::Open(dir);
+        const auto tree = assets.Create(Kind::StateTree, "Logic", "Guard");
+        assets.Create(Kind::StateTree, "Logic", "Spare");
+        preview.AssignTree(tree);
+        auto client = Project{};
+        ExpectThrow([&] { client.CheckClient(preview.Map()); }, "Unsupported client accepted an AI level");
+        client.supportsAgents = true;
+        client.CheckClient(preview.Map());
+        ExpectThrow([&] { preview.Start(Mode::Play); }, "Agent started without its library");
+        Check(preview.State() == Mode::Edit && preview.Editor().Size() == 1, "Failed AI play changed the edit world");
+        preview.Duplicate();
+        const auto clone = *preview.Selected().begin();
+        const auto pair = preview.Cook(&assets);
+        Check(pair.agentTrees.at(1) == tree && pair.agentTrees.at(clone) == tree && pair.treePrograms.size() == 1 &&
+            pair.treePrograms.at(tree) == assets.Plan(tree).Encode(), "Duplicate lost a link or cooked an unused tree");
+        preview.Remove();
+        Check(preview.Map().agentTrees.size() == 1 && preview.Undo() && preview.Map().agentTrees.size() == 2,
+            "Delete or undo lost agent assignments");
+        preview.Select({1, clone});
+        preview.AssignTree(0);
+        Check(preview.Map().agentTrees.empty() && preview.UsesTree(tree) && preview.Undo(),
+            "Detached agent link lost from undo history");
+        preview.Start(Mode::Simulate, &assets);
+        preview.Scripts().Run();
+        preview.Tick(.05f);
+        Check(preview.Agent(1) && preview.Agent(clone) && !preview.Agent(1)->memory.target &&
+            !preview.Agent(clone)->memory.target, "An agent treated another assigned pawn as a free pawn");
+        preview.Stop();
+
+        Document mixed(savedBases.Preview(hero));
+        const auto box = mixed.PlaceMesh(1, "Box", Scene::Transform::Local({3, 0, 0}));
+        mixed.Select({1, box});
+        const auto revision = mixed.Revision();
+        ExpectThrow([&] { mixed.AssignTree(tree); }, "Bound an actor without movement");
+        Check(mixed.Revision() == revision && mixed.Map().agentTrees.empty(), "Partially applied multi-selection");
+    }
     Graph::Source graph;
     const auto event = graph.Add({Graph::Op::Event, Graph::Pin::Float, {0, 1, 501, 3}}, 0, 0);
     const auto write = graph.Add({Graph::Op::Write, Graph::Pin::Float, {0, 1, 501, 41}}, 200, 0);
@@ -95,6 +188,42 @@ void RunClassTests()
     two.Save(root / "Two.acescene");
     const auto old = one.Map().Encode();
     Check(old.starts_with("AceScene 4 ") && Scene::Map::Decode(old, registry).Encode() == old, "Class links lost");
+    {
+        // Write the 0.4 record layout explicitly, independent of the current encoder.
+        const auto legacy = root / "Legacy";
+        const auto file = legacy / "Content/Classes/Library.aceclasses";
+        fs::create_directories(file.parent_path());
+        std::ofstream out(file, std::ios::binary);
+        out << "AceClasses 1 4 3\n";
+        for (const auto& [id, asset] : library.Entries())
+        {
+            std::ostringstream data;
+            if (asset.parent)
+                Scene::Level{1, {{1, 0, 0, 1, 1, {}, asset.changes}}}.Save(data);
+            else
+                library.Prototype(id).Save(data);
+            out << "class " << id << ' ' << asset.parent << ' ' << asset.revision << ' ' << std::quoted(asset.name)
+                << ' ' << data.view().size() << ' ' << asset.script.size() << '\n'
+                << data.view() << '\n' << asset.script << '\n';
+        }
+        out << "end\n";
+        out.close();
+        Check(bool(out), "Could not write legacy class fixture");
+        auto loaded = ClassLibrary::Open(legacy, registry);
+        auto linked = Scene::Map::Decode(old, registry);
+        loaded.Resolve(linked);
+        Check(loaded.At(leaf).base == AssetsUI::Kind::Actor && loaded.At(leaf).folder.empty() &&
+            loaded.Script(leaf) == graph.Encode() && linked.Encode() == old, "Legacy class load changed a linked level");
+        loaded.Move(leaf, "Props", "Trim");
+        loaded.Save();
+        const auto migrated = ClassLibrary::Open(legacy, registry);
+        migrated.Resolve(linked);
+        Check(migrated.At(leaf).parent == child && migrated.At(leaf).folder == "Props" &&
+            migrated.At(leaf).name == "Trim" && migrated.Script(leaf) == graph.Encode() &&
+            linked.prefabNames.at(linked.At(first).prefab) == "Trim" &&
+            linked.classes == one.Map().classes && linked.At(first).changes.size() == one.Map().At(first).changes.size(),
+            "Version 2 lost a legacy override, class link or graph");
+    }
     ExpectThrow([&] { one.Set(1, 41, 12.f, true); }, "Changed a linked default from a level");
     ExpectThrow([&] { one.Reparent(one.Map().At(first).prefab, 2, 0); }, "Changed linked hierarchy from a level");
     ExpectThrow([&] { one.Script(one.Map().At(first).prefab, graph, "Change"); }, "Changed a linked graph from a level");

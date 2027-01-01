@@ -81,10 +81,24 @@ namespace Ace::Edit
         target.Resize(w, h);
         SyncWindows();
         Arrange(w, h, scale);
+        if (definition.id)
+        {
+            buttons.clear();
+            DrawDefinition(*canvas);
+            DrawMenu(*canvas);
+            target.Compose(canvas->Pixels(), nullptr, 0, 0);
+            return;
+        }
         if (assetView.id)
         {
             buttons.clear();
-            DrawAsset(*canvas);
+            if (surfaceEditor.doc)
+            {
+                DrawMaterial(*canvas);
+                DrawMenu(*canvas);
+            }
+            else
+                DrawAsset(*canvas);
             target.Compose(canvas->Pixels(), nullptr, 0, 0);
             return;
         }
@@ -109,6 +123,7 @@ namespace Ace::Edit
         if (graphOpen)
         {
             DrawStatus(c);
+            DrawMenu(c);
             target.Compose(c.Pixels(), nullptr, 0, 0);
             cursor = pointer;
             return;
@@ -144,6 +159,7 @@ namespace Ace::Edit
         cursor = pointer;
         DrawDockGuide(c);
         DrawStatus(c);
+        DrawMenu(c);
         ComposeViews();
     }
 
@@ -455,8 +471,8 @@ namespace Ace::Edit
     const Thumbnail& Workspace::ModelImage(Id prefab, bool mesh, bool visualClass)
     {
         auto& cache = visualClass ? classes.images : mesh ? meshThumbnails : thumbnails;
-        const auto [it, created] = cache.try_emplace(prefab);
-        if (created)
+        const auto [it, inserted] = cache.try_emplace(prefab);
+        if (inserted)
         {
             const std::array singleMesh{Render::Item{1, prefab, {}, {}}};
             const auto objects = visualClass ? EditorItems(Document(classes.library.Preview(prefab)).Editor())

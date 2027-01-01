@@ -197,8 +197,10 @@ namespace Ace::Hub
         open();
         std::cout << "Plugin management, editor inspection, stale binary refusal and association repair passed\n";
 
-        if (initial.Series() == "0.4")
         {
+            const auto series = initial.Series();
+            Require(series == "0.4" || series == "0.5", "Define the previous engine series for the Hub upgrade check.");
+            const std::string previous = series == "0.5" ? "0.4" : "0.3";
             const auto original = directory / "Example";
             const auto example = original / "Workshop.aceproject";
             const auto mechanism = original / "Plugins/Mechanisms/Mechanisms.aceplugin";
@@ -209,9 +211,10 @@ namespace Ace::Hub
                 std::ifstream input(file, std::ios::binary);
                 std::string source(std::istreambuf_iterator<char>{input}, {});
                 input.close();
-                const auto pos = source.find("\"engine\": \"0.4\"");
+                const auto field = "\"engine\": \"" + series + "\"";
+                const auto pos = source.find(field);
                 Require(pos != source.npos, "Unexpected example descriptor.");
-                source.replace(pos, std::string("\"engine\": \"0.4\"").size(), "\"engine\": \"0.3\"");
+                source.replace(pos, field.size(), "\"engine\": \"" + previous + "\"");
                 std::ofstream(file, std::ios::binary) << source;
             }
             const auto copy = directory / "Upgraded copy";
@@ -219,14 +222,14 @@ namespace Ace::Hub
             fs::rename(required, directory / "Unavailable.txt");
             Start({Action::Upgrade, example, copy, {}});
             finish(false);
-            Require(!fs::exists(copy) && Inspect(example).settings.engine == "0.3", "Upgrade damaged the original.");
+            Require(!fs::exists(copy) && Inspect(example).settings.engine == previous, "Upgrade damaged the original.");
             fs::rename(directory / "Unavailable.txt", required);
             Start({Action::Upgrade, example, copy, {}});
             finish();
             Require(fs::is_regular_file(copy / "Saved/Upgrade/Report.txt")
                 && fs::is_regular_file(copy / "Saved/Upgrade/Original/Workshop.aceproject")
                 && Inspect(copy / "Workshop.aceproject").Matches(initial)
-                && Inspect(example).settings.engine == "0.3", "Upgrade recovery failed.");
+                && Inspect(example).settings.engine == previous, "Upgrade recovery failed.");
             Capture(directory / "Upgraded.png");
             std::cout << "Example, failed upgrade and separate copy recovery passed\n";
         }

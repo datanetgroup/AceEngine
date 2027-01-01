@@ -1,0 +1,21 @@
+{
+    "schema": 1,
+    "name": "AgentAI",
+    "role": "Runtime",
+    "targets": ["Client", "Editor"],
+    "public": ["World", "Reflection", "GraphRuntime"],
+    "private": [],
+    "system": [],
+    "sources": [
+        "Public/AgentAI/StateTree.h",
+        "Public/AgentAI/Session.h",
+        "Private/StateTree.cpp",
+        "Private/Program.cpp",
+        "Private/Query.cpp",
+        "Private/Session.cpp",
+        "Public/AgentAI/Probe.h",
+        "Private/Probe.cpp"
+    ],
+    "tests": ["Tests/AgentTests.cpp"],
+    "suites": ["AgentAI.Decisions=RunAgentTests"]
+}

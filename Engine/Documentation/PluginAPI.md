@@ -37,6 +37,30 @@ A new scene includes one beacon. For an older scene, drag **Lantern beacon** fro
 - A plugin may list files under `Resources/`. Text, ini, compiled graphs and prebuilt packs are copied. Each catalog is cooked to a sibling pack with the same stem. Give all models, textures and placements unique IDs across packs. A collision stops the merge. The client receives installed pack paths in `Projects::Project::packs`.
 - The signal action delivers the Activate event to the selected component. Its graph calls Light or Dim and records the instance's brightness. The plugin colors the beacon from the reflected component. The game has no knowledge of the component's field IDs.
 
+## Register a mesh inspector
+
+The generated Lantern editor module adds **Lantern slots** to the mesh inspector. Open a mesh, then choose its inspector page. This page lists the mesh's triangle count, slots and bound textures. The built-in texture inspector uses the same API.
+
+Register a provider in the project's editor binding. The editor module needs **LevelEditor**, which exports **AssetEditor**. In the `Ace::Edit` namespace a minimal inspector looks like this.
+
+```cpp
+project.inspectors.Add({"MyTools.geometry", "Geometry", AssetsUI::Subject::Mesh,
+    [](const AssetsUI::Snapshot& mesh) {
+        return AssetsUI::Panel{
+            AssetsUI::Heading{mesh.name},
+            AssetsUI::Property{"Triangles", std::to_string(mesh.triangles)}
+        };
+    }});
+```
+
+Use a unique provider key. The registry belongs to the project. Each draw supplies an immutable snapshot, and the callback returns rows by value. Keep window, renderer and document ownership in the editor. Providers can request supported preview actions such as selecting or isolating a slot. The interface does not expose arbitrary writes to the project. Enable or disable a plugin and rebuild the project editor to change the registered pages.
+
+## Upgrade a project's gameplay binding
+
+The upgrade command preserves the project's C++ sources. A custom 0.4 editor that only registers project types must also call `Graph::RegisterActorEvents` once for its registry to offer scripted root classes. Register the same types in the client before loading scenes. This registration includes Pawn movement. Projects already using the 0.4 Blank template register actor events in both places.
+
+For possession in a standalone project, add the Runtime module **PlayerControl** to the client and use `Player::Controller` from `<PlayerControl/Controller.h>`. Compare the new Blank template's `Startup.cpp.in` and `Stage.cpp.in` for player input, timers, activation and highlighting. Keep custom project logic when adapting the example.
+
 ## Disable and recover
 
 Save a scene containing a signal, close the editor and rebuild after a descriptor change.

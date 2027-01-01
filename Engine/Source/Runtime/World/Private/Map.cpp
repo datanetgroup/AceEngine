@@ -110,6 +110,22 @@ namespace Ace::Scene
         }
         for (const auto& [id, bytes] : scripts)
             Check(library.contains(id) && !bytes.empty() && bytes.size() <= 2 * 1024 * 1024, "Invalid script asset");
+        if (!agentTrees.empty() || !treePrograms.empty())
+        {
+            std::set<Id> used;
+            std::size_t bound{};
+            for (const auto& actor : level.placements)
+                if (const auto it = agentTrees.find(actor.id); it != agentTrees.end())
+                {
+                    Check(it->second != 0, "Invalid State Tree reference");
+                    used.insert(it->second);
+                    ++bound;
+                }
+            Check(bound == agentTrees.size() && bound <= 100000, "Missing State Tree owner");
+            Check(treePrograms.empty() || used.size() == treePrograms.size(), "Incomplete State Tree programs");
+            for (const auto& [id, bytes] : treePrograms)
+                Check(used.contains(id) && !bytes.empty() && bytes.size() <= 512 * 1024, "Invalid State Tree program");
+        }
         Check(arguments.size() <= 100000, "Too many script arguments");
         for (const auto& [key, value] : arguments)
             Check(scripts.contains(At(key.first).prefab) && key.second && value.size() <= 1024, "Invalid script argument");
@@ -151,7 +167,8 @@ namespace Ace::Scene
             });
         });
         const bool custom = settings != WorldSettings{};
-        const auto version = !classes.empty() ? 4 : builtins || boxes || custom || !outliner.empty() ? 3 : scripts.empty() ? 1 : 2;
+        const auto version = !agentTrees.empty() ? 5 : !classes.empty() ? 4
+            : builtins || boxes || custom || !outliner.empty() ? 3 : scripts.empty() ? 1 : 2;
         output << "AceScene " << version << ' ' << library.size() << ' ' << actorNames.size();
         if (version >= 2)
             output << ' ' << scripts.size() << ' ' << arguments.size();
@@ -159,6 +176,8 @@ namespace Ace::Scene
             output << ' ' << outliner.size();
         if (version >= 4)
             output << ' ' << classes.size();
+        if (version >= 5)
+            output << ' ' << agentTrees.size() << ' ' << treePrograms.size();
         output << '\n';
         for (const auto& [id, prefab] : library)
         {
@@ -176,6 +195,10 @@ namespace Ace::Scene
                 << ' ' << info.hidden << ' ' << info.locked << '\n';
         for (const auto& [prefab, asset] : classes)
             output << "class " << prefab << ' ' << asset << '\n';
+        for (const auto& [actor, tree] : agentTrees)
+            output << "agent " << actor << ' ' << tree << '\n';
+        for (const auto& [tree, program] : treePrograms)
+            output << "tree " << tree << " body " << program.size() << '\n' << program << '\n';
         if (custom)
             output << "sun " << std::setprecision(std::numeric_limits<float>::max_digits10) << settings.sun.x
                 << ' ' << settings.sun.y << ' ' << settings.sun.z << ' ' << settings.intensity << '\n';
@@ -191,16 +214,19 @@ namespace Ace::Scene
         std::istringstream input(data);
         std::string token, label;
         unsigned version{}, assets{}, labels{};
-        Check(bool(input >> token >> version >> assets >> labels) && token == "AceScene" && version >= 1 && version <= 4
+        Check(bool(input >> token >> version >> assets >> labels) && token == "AceScene" && version >= 1 && version <= 5
             && assets <= 4096 && labels <= 100000, "Incompatible scene header");
-        unsigned scriptCount{}, argumentCount{}, organized{}, links{};
+        unsigned scriptCount{}, argumentCount{}, organized{}, links{}, agents{}, programs{};
         if (version >= 2)
             Check(bool(input >> scriptCount >> argumentCount) && (version >= 3 || scriptCount) && scriptCount <= assets
                 && argumentCount <= 100000, "Invalid script table");
         if (version >= 3)
             Check(bool(input >> organized) && organized <= 100000, "Invalid Outliner table");
         if (version >= 4)
-            Check(bool(input >> links) && links && links <= assets, "Invalid visual class table");
+            Check(bool(input >> links) && (links || version == 5) && links <= assets, "Invalid visual class table");
+        if (version >= 5)
+            Check(bool(input >> agents >> programs) && agents && agents <= 100000 && programs <= agents,
+                "Invalid State Tree table");
         Map map;
         for (unsigned i = 0; i < assets; ++i)
         {
@@ -245,6 +271,19 @@ namespace Ace::Scene
             Id prefab{}, asset{};
             Check(bool(input >> token >> prefab >> asset) && token == "class"
                 && map.classes.emplace(prefab, asset).second, "Invalid visual class record");
+        }
+        for (unsigned i = 0; i < agents; ++i)
+        {
+            Id actor{}, tree{};
+            Check(bool(input >> token >> actor >> tree) && token == "agent" && map.agentTrees.emplace(actor, tree).second,
+                "Invalid State Tree assignment");
+        }
+        for (unsigned i = 0; i < programs; ++i)
+        {
+            Id tree{};
+            Check(bool(input >> token >> tree) && token == "tree", "Expected a State Tree");
+            auto body = Record(input, "body");
+            Check(map.treePrograms.emplace(tree, std::move(body).str()).second, "Duplicate State Tree program");
         }
         input >> std::ws;
         if (version >= 3 && input.peek() == 's')

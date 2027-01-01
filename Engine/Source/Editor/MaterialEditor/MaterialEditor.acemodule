@@ -1,0 +1,16 @@
+{
+    "schema": 1,
+    "name": "MaterialEditor",
+    "role": "Editor",
+    "targets": ["Editor"],
+    "public": ["AssetTools", "GraphCanvas"],
+    "private": [],
+    "system": [],
+    "sources": [
+        "Public/MaterialEditor/Document.h",
+        "Private/Document.cpp",
+        "Private/Connections.cpp"
+    ],
+    "tests": ["Tests/DocumentTests.cpp"],
+    "suites": ["MaterialEditor.Authoring=RunMaterialEditorTests"]
+}

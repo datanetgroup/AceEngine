@@ -3,7 +3,6 @@
 #include <GraphCompiler/Source.h>
 
 #include <algorithm>
-#include <cctype>
 #include <limits>
 #include <random>
 #include <sstream>
@@ -37,16 +36,6 @@ namespace Ace::Edit
             if (!script.empty())
                 map.scripts.emplace(1, script);
             return map;
-        }
-
-        std::string Key(std::string name)
-        {
-            Require(!name.empty() && name.size() <= 48 && name.front() != ' ' && name.back() != ' '
-                && std::ranges::all_of(name, [](unsigned char ch) {
-                    return ch < 128 && (std::isalnum(ch) || ch == ' ' || ch == '_' || ch == '-');
-                }), "Use 1 to 48 letters, digits, spaces, underscores or hyphens for the class name");
-            std::ranges::transform(name, name.begin(), [](unsigned char ch) { return char(std::tolower(ch)); });
-            return name;
         }
     }
 
@@ -104,11 +93,14 @@ namespace Ace::Edit
             Require(asset.id && asset.revision && asset.revision <= serial, "Invalid class identity or revision");
             Require(visiting.insert(id).second, "Circular parent link in visual class " + asset.name);
             Require(visiting.size() <= 64, "Visual class inheritance is too deep");
-            Require(names.insert(Key(asset.name)).second, "A class called " + asset.name + " already exists");
+            Require(AssetsUI::Describe(asset.base).placeable, "Expected an actor class");
+            const auto path = AssetsUI::LogicalPath(asset.folder, asset.name);
+            Require(names.insert(AssetsUI::Fold(path)).second, "A class called " + path + " already exists");
             Definition result;
             if (asset.parent)
             {
                 const auto& parent = self(self, asset.parent);
+                Require(asset.base == At(asset.parent).base, "The child and parent must share a base type");
                 // Cached parents are no longer in the recursion stack.
                 result.depth = parent.depth + 1;
                 Require(result.depth <= 64, "Visual class inheritance is too deep");
@@ -204,8 +196,8 @@ namespace Ace::Edit
 
     ClassLibrary::Id ClassLibrary::Child(std::string name, Id parent)
     {
-        At(parent);
-        return Insert({0, parent, std::move(name), 0, {}, {}, {}});
+        const auto& base = At(parent);
+        return Insert({0, parent, std::move(name), 0, {}, {}, {}, base.base, base.folder});
     }
 
     void ClassLibrary::Update(Id id, const Scene::Map& preview)

@@ -14,7 +14,8 @@ namespace Ace::Edit
     {
         enum class Page { Materials, Lods, Collision };
         Page page{};
-        std::size_t lodIndex{};
+        std::size_t lodIndex{}, inspectorPage{};
+        int inspectorOffset{};
         bool overlay = true;
         int mode{}, scroll{}, mip{};
         std::string filter;
@@ -48,7 +49,7 @@ namespace Ace::Edit
         Render::Bounds bounds{};
         std::size_t vertices{}, triangles{};
         std::vector<std::pair<std::string, Id>> slots;
-        Rect viewport, choices;
+        Rect viewport, choices, inspectorArea;
         Point last;
         std::unique_ptr<RHI::Device> target;
         Thumbnail image;
@@ -69,7 +70,8 @@ namespace Ace::Edit
         void Zoom(int steps);
         void Drag(Point point);
         void Invalidate() { image = {}; }
-        void RenderMesh(const Render::Renderer& renderer, const Render::Library& gallery, RHI::Device& device);
+        void RenderMesh(const Render::Renderer& renderer, const Render::Library& gallery, RHI::Device& device,
+                        const std::map<std::string, AssetTools::Materials::Compiled>& surfaces = {});
         void RenderUV(const Thumbnail* background);
         void PrepareTexture();
         const Assets::Texture& Level() const { return (mip || compress) ? derived : texture; }

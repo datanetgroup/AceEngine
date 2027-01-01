@@ -208,13 +208,19 @@ namespace Ace::Edit
 
     void Workspace::ComposeViews()
     {
-        if (layout.splitViews)
+        const std::array regions{RHI::Device::Region{&surface, viewPixels[0].x, viewPixels[0].y},
+            RHI::Device::Region{&secondary, viewPixels[1].x, viewPixels[1].y}};
+        const auto visible = std::span(regions).first(layout.splitViews ? 2u : 1u);
+        if (!menu.Open())
         {
-            const std::array regions{RHI::Device::Region{&surface, viewPixels[0].x, viewPixels[0].y},
-                RHI::Device::Region{&secondary, viewPixels[1].x, viewPixels[1].y}};
-            target.Compose(canvas->Pixels(), regions);
+            target.Compose(canvas->Pixels(), visible);
+            return;
         }
-        else
-            target.Compose(canvas->Pixels(), &surface, physical.x, physical.y);
+        const auto px = [&](int n) { return int(std::lround(float(n) * dpi)); };
+        const auto [x, y, w, h] = menu.area;
+        const int rightEdge = px(x + w), bottomEdge = px(y + h);
+        if (rightEdge <= px(x) || bottomEdge <= px(y))
+            return target.Compose(canvas->Pixels(), visible);
+        target.Compose(canvas->Pixels(), visible, {px(x), px(y), rightEdge - px(x), bottomEdge - px(y)});
     }
 }

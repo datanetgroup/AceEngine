@@ -93,8 +93,8 @@ namespace Ace::Edit
         AssetButton(c, {x + 196, y, w - 196, 28}, Action::AssetCompare, 2, "Collision",
             "Compare a collision proxy", !lod);
         c.Text({x, y + 44, w, 24}, lod ? "LEVELS OF DETAIL" : "COLLISION PROXY", Mint, 12, true);
-        c.Text({x, y + 73, w, 22}, "Base     " + entry.path, Subtle, 12);
-        c.Text({x, y + 99, w, 24}, linked ? library.At(linked).path : lod ? "LOD 0    /    Base geometry" : "No proxy assigned",
+        c.Text({x, y + 73, w, 22}, "Base     " + AssetsUI::DisplayPath(entry.path), Subtle, 12);
+        c.Text({x, y + 99, w, 24}, linked ? AssetsUI::DisplayPath(library.At(linked).path) : lod ? "LOD 0    /    Base geometry" : "No proxy assigned",
             linked ? Orange : Text, 14, true);
         const auto count = linked ? view.comparisonTriangles : view.triangles;
         c.Text({x, y + 128, w, 22}, std::to_string(count) + " triangles    /    " +
@@ -138,7 +138,7 @@ namespace Ace::Edit
             const Rect row{x, view.choices.y + i * 49, w - 10, 44};
             c.Fill(row, row.Has(cursor) ? Edge : Tile, 5);
             c.Picture({x + 4, row.y + 4, 54, 36}, ModelImage(id, true));
-            c.Text({x + 68, row.y, w - 90, 44}, library.At(id).path, Text, 12);
+            c.Text({x + 68, row.y, w - 90, 44}, AssetsUI::DisplayPath(library.At(id).path), Text, 12);
             Zone(row, Action::AssetAttach, "Link " + library.At(id).path + " for editor comparison", id);
         }
         Scrollbar(c, view.choices, view.scroll, shown, int(matches.size()));

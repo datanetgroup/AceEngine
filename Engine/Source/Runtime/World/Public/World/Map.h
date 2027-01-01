@@ -40,6 +40,11 @@ namespace Ace::Scene
         // Local prefab to project class. The embedded prefab is a resolved
         // snapshot. Cooking keeps the snapshot and removes these editor links.
         std::map<Id, Id> classes{};
+        // A placed actor can opt into a State Tree independently of its class.
+        // Authored levels keep stable IDs. Cooked levels also carry one opaque
+        // program per referenced tree, so World never depends on the AI module.
+        std::map<Id, Id> agentTrees{};
+        std::map<Id, std::string> treePrograms{};
 
         const Organization& Info(Id actor) const;
         std::string Name(Id actor) const;

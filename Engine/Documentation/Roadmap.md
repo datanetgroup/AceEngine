@@ -1,8 +1,8 @@
 # Ace Engine implementation roadmap
 
-[Overview](../../README.md) · [Engine milestones](#engine-milestones) · [Editor roadmap](#editor-roadmap) · [Game and scale milestones](#game-and-scale-milestones) · [Architecture](Architecture.md)
+[Overview](../../README.md) · [Release plan](ReleasePlan.md) · [Engine milestones](#engine-milestones) · [Editor roadmap](#editor-roadmap) · [Game and scale milestones](#game-and-scale-milestones) · [Architecture](Architecture.md)
 
-**Active work · Engine and editor.** [Ace Hub](AceHub.md), [level editing](EditorWorkspace.md), [visual classes](VisualClasses.md) and [live play inspection](EditorWorkspace.md#play-and-inspect) cover E10 and E11. The [static mesh and texture editors](AssetEditors.md) start E12. Next, build the [material editor](#e12--asset-editors-and-rendering) in E12.2. Game milestones M5b–M10 are on hold. Keep the existing games, replays and graphics-free benchmarks as regression tests. The editor tests use original fixtures.
+**Active work · 0.5.0 development** · The published 0.4.0 Beta covers E10, E11 and E12.1. The [0.5 checkpoints](ReleasePlan.md#050-work-order) add [class creation](VisualClasses.md#start-with-a-base-class), Data Assets, animation states, shared graph tools, the E12.2 material editor and [character AI](CharacterAI.md). Keep Workshop, SandboxRTS, replays and headless benchmarks as regression projects while M5b–M10 remain on hold.
 
 **Goal** · A developer opens Ace Hub, creates a blank project, imports a model, assembles a reusable actor, scripts an interaction, builds a level and ships it from the editor. After installing the SDK and supported compiler, they can complete that workflow without a terminal, handwritten descriptors or a source checkout. C++ and the command-line tools remain available for extensions, debugging and automation.
 
@@ -354,6 +354,8 @@ Double-click an asset to open a tab with a preview, property editing, undo, vali
 
 **E12.1 verification** — `AssetTools.StaticSources` and `AceEditor.Session` use the [original arrow](AssetEditors.md#try-a-masked-arrow). The editor triangulated its concave OBJ into five triangles, measured 2 × 1 m and masked the TGA at 128. It reopened the saved bindings and comparison meshes. Tests checked native double-clicks, [asset tabs](AssetEditors.md#work-across-tabs), independent undo and redo, source replacement, validation and save. They also checked a 1 × 1 mip, BC1 cutout and the rejection of a lost bound slot. Comparison meshes and texture experiments stay in the editor. Runtime rendering uses the full mesh and original RGBA8 level. Collision simulation belongs to E13.
 
+**0.5 authoring checks** — `AceEditor.Creation` creates a Character in a folder, overrides a child graph, applies a typed preset to one instance, previews an Idle → Walk → Run transition and reopens the project. Its [material exercise](AssetEditors.md#make-a-two-slot-material) shares Enamel across Inset and Rim, disconnects an output, checks the last valid preview and tests undo, save, reimport and restart. `MaterialEditor.Authoring` covers type errors and cycles. The [character AI exercise](CharacterAI.md) checks assignment, transitions, possession and restart. The installed SDK check packages all three levels, inspects the cooked slot values and runs the relocated games without their source assets.
+
 **Exit** — Ship two material instances on one mesh, a looping effect and a data table. Reimport a texture and verify that only dependent outputs change. Check the lit, shadowed and transparent surfaces in the editor and standalone build.
 
 #### End-to-end editor test
@@ -368,6 +370,14 @@ Use an original model and texture in a new project outside the checkout. This te
 6. Save and package from the editor. Run the copied game with the SDK and source files unavailable. Verify the startup map, both colors and the switch. Check the SDK inventory again.
 
 **Pass** — Complete every step using the graphical tools. No handwritten descriptors, C++ edits, command-line builds or repairs to generated files are needed. Keep the automated equivalent for regression testing.
+
+### Character AI — 0.5
+
+- [x] Create Blackboard, State Tree and Environment Query assets in the Content Browser. Keep references stable across renames. Give each actor its own working memory.
+- [x] Select from the root using entry conditions. Run tasks and evaluate transitions from leaf to root. Filter targets, rank by distance and use stable actor IDs to resolve ties.
+- [x] Preview the query, assign a tree to a level actor, inspect its live state and test the same behavior in a packaged game. Verify pause, possession, losing a target, expiry, independent instances and restart.
+
+[Play the two-character example](CharacterAI.md) · [Scope and design references](ReleasePlan.md#character-ai-in-05) · [Verification](Benchmarks/Development-0.5.0.md#editor-and-gameplay). M8 retains the skirmish AI and large-scale replay work.
 
 ### E13 — Physics and collision
 

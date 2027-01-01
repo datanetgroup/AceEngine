@@ -77,6 +77,20 @@ cmake -P Engine/Build/CheckBuild.cmake
 
 The [check script](../Build/CheckBuild.cmake) refreshes both preset caches, cleans the build targets before rebuilding, runs CTest with missing tests treated as an error and launches AceBench directly. It stops on the first failed command. Close running copies of these executables before rebuilding.
 
+## Check asset creation and graph editing
+
+After building a Windows editor, run the focused module tests and the editor walkthrough. Use a fresh output directory for each capture.
+
+```powershell
+ctest --preset windows-debug -R 'GraphCanvas|GraphEditor|MaterialEditor|AssetEditor|AgentAI|PlayerControl|LevelEditor.VisualClasses|AceEditor.Creation' --output-on-failure --no-tests=error
+$run = Join-Path $PWD ('Engine/Saved/Creation-' + [guid]::NewGuid().ToString('N'))
+& .\Engine\Binaries\Windows\windows-debug\AceEditor.exe --check-creation $run --capture
+```
+
+The walkthrough drives the [creation menu](ContentBrowser.md#create-a-project-asset), checks saved and broken compiles, edits a child class, applies a data preset and previews transitions. It edits a [two-slot material](AssetEditors.md#make-a-two-slot-material), introduces a bad link, repairs it, reimports the mesh and checks the cooked result. A third workspace creates a [State Tree](CharacterAI.md), edits its linked assets, saves the level, reopens it and exercises movement, memory, pause and possession. All three workspaces reopen from disk. Screenshots are under `$run/Saved/Editor`, `$run/Materials/Saved/Editor` and `$run/Agents/Saved/Editor`. Omit `--capture` to skip writing screenshots.
+
+Use `AceEditor.exe --check-window` on a Windows machine with a compatible graphics driver to exercise hardware presentation and resizing. On a level with an initial selection it also checks possession and ejection in the viewport and a hidden play window. The automated asset walkthrough runs the play checks on a Character with a camera and an overridden speed.
+
 ## Review a module change
 
 The [target helpers](../Build/AceTargets.cmake) set warnings locally for engine code. Pass `-DCMAKE_COMPILE_WARNING_AS_ERROR=ON` at configure time to make warnings fail that build. Check the standalone programs in a separate build directory after changing test dependencies.

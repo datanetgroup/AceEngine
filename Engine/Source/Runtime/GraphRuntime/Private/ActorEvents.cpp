@@ -23,6 +23,23 @@ namespace Ace::Graph
         schema.Add({A::Timer, "OnTimer", "Timer elapsed", true, true}, &A::OnTimer);
         schema.Add({A::Toggle, "ToggleHighlight", "Toggle highlight", true, false}, &A::ToggleHighlight);
         types.Register(std::move(schema));
+
+        using P = PawnMovement;
+        Reflect::Schema<P> movement(P::Type, 1, Reflect::Kind::Component, "PawnMovement", "Pawn movement");
+        movement.Add(Reflect::Field{P::Speed, "speed", "Current speed", "Movement", "m/s", true, true, true,
+            Reflect::Range{0, 1000}, 0}, &P::speed);
+        movement.Add(Reflect::Field{P::Grounded, "grounded", "Ground movement", "Movement", "", true, true, true,
+            {}, 0}, &P::grounded);
+        types.Register(std::move(movement));
+    }
+
+    const PawnMovement* Movement(const Scene::Actor& actor)
+    {
+        for (const auto& part : actor.components)
+            if (const auto* object = std::get_if<Reflect::Object>(&part.data);
+                object && object->Describe().id == PawnMovement::Type)
+                return &object->Read<PawnMovement>();
+        return nullptr;
     }
 
     std::optional<unsigned> Highlight(const Scene::Actor& actor)

@@ -1,5 +1,6 @@
 #pragma once
 
+#include <AssetEditor/Types.h>
 #include <World/Map.h>
 
 #include <filesystem>
@@ -23,6 +24,8 @@ namespace Ace::Edit
             Scene::Prefab root;
             std::map<Scene::FieldKey, Scene::Override> changes;
             std::string script;
+            AssetsUI::Kind base = AssetsUI::Kind::Actor;
+            std::string folder{};
         };
 
         static ClassLibrary Open(const std::filesystem::path& project, const Reflect::Registry& types);
@@ -37,6 +40,9 @@ namespace Ace::Edit
         Id Create(std::string name, std::vector<Scene::Component> components, std::string graph = {});
         Id FromActor(std::string name, const Scene::Map& level, Id actor);
         Id Child(std::string name, Id parent);
+        Id NewClass(AssetsUI::Kind base, std::string folder, std::string name, const Reflect::Registry& types);
+        void Move(Id id, std::string folder, std::string name);
+        void Remove(Id id);
         void Update(Id id, const Scene::Map& preview);
         void Save();
 

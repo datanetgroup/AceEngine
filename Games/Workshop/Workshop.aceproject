@@ -1,7 +1,7 @@
 {
     "schema": 1,
     "name": "Workshop",
-    "engine": "0.4",
+    "engine": "0.5",
     "plugins": ["Mechanisms"],
     "modules": ["Workshop"],
     "editorModules": ["WorkshopTools"],

@@ -41,6 +41,13 @@ namespace Ace::Edit
 
     void Workspace::Click(Button button)
     {
+        if (browser.doubleClick && !Playing() && browser.available && !savedError &&
+            ((button.action == Action::PickVisual && created.visual == button.value)
+            || (button.action == Action::PickRecord && created.record == button.value)))
+        {
+            Execute(Action::EditCreated);
+            return;
+        }
         const bool asset = button.action == Action::BrowseAsset || button.action == Action::BrowseMesh;
         if (asset && browser.doubleClick && browser.selected == button.value &&
             !Playing() && browser.available && !savedError)
@@ -72,6 +79,18 @@ namespace Ace::Edit
         }
         if (button.host != pointerHost)
             return;
+        if (surfaceEditor.doc && (button.action == Action::MatNode || button.action == Action::MatPort ||
+            button.action == Action::MatPan))
+        {
+            MaterialRelease(button, point);
+            return;
+        }
+        if (definition.id && (button.action == Action::StateNode || button.action == Action::StatePan ||
+            button.action == Action::StatePort))
+        {
+            StateRelease(button, point);
+            return;
+        }
         if (button.action == Action::ColorChannel)
         {
             SetChannel(button, point);
@@ -110,6 +129,8 @@ namespace Ace::Edit
         // Commands, new files and asset operations require an explicit Enter.
         const auto action = typing->action;
         if (action == Action::Search || (action >= Action::NewLevel && action <= Action::SaveLevelAs)
+            || action == Action::NameAsset || action == Action::MoveCreated
+            || action == Action::MatNew || action == Action::MatRename
             || (action >= Action::NewClass && action <= Action::ChildClass)
             || (action >= Action::NewFolder && action <= Action::StoreSearch))
             typing.reset();
@@ -130,7 +151,21 @@ namespace Ace::Edit
             if (code == 27 && key.input == App::Input::Key)
                 typing.reset();
             else if (code == 13)
-                Commit();
+            {
+                const auto field = *typing;
+                try { Commit(); }
+                catch (const std::invalid_argument&)
+                {
+                    // A rejected name should be editable without reopening the creation menu.
+                    if (field.action == Action::NameAsset || field.action == Action::MoveCreated ||
+                        field.action == Action::MatNew || field.action == Action::MatRename)
+                    {
+                        typing = field;
+                        replaceText = true;
+                    }
+                    throw;
+                }
+            }
             else if (key.control && code == 'A')
                 replaceText = true;
             else if (code == 8 || key.input == App::Input::Text)
@@ -198,6 +233,48 @@ namespace Ace::Edit
         if (key.input != App::Input::Key)
             return;
         const auto command = key.control ? preferences.Resolve(code, key.shift) : Action::None;
+        if (surfaceEditor.doc)
+        {
+            if (code == VK_ESCAPE || command == Action::ShowAssets || (key.control && code == 'W'))
+            {
+                pressed.reset();
+                Execute(surfaceEditor.closing ? Action::MatCancel : Action::MatBack);
+            }
+            else if (command == Action::Save)
+                Execute(surfaceEditor.closing ? Action::MatSaveBack : Action::MatSave);
+            else if (surfaceEditor.closing || pressed)
+                return;
+            else if (command == Action::Undo)
+                Execute(Action::MatUndo);
+            else if (command == Action::Redo)
+                Execute(Action::MatRedo);
+            else if (!key.control && code == 'F')
+                Execute(Action::MatFrame);
+            else if (code == VK_DELETE)
+                Execute(Action::MatDelete);
+            return;
+        }
+        if (definition.id)
+        {
+            if (code == VK_ESCAPE || command == Action::ShowAssets || (key.control && code == 'W'))
+                Execute(Action::DefinitionBack);
+            else if (command == Action::Undo)
+                Execute(Action::DefinitionUndo);
+            else if (command == Action::Redo)
+                Execute(Action::DefinitionRedo);
+            else if (command == Action::Save)
+                Execute(Action::DefinitionSave);
+            else if (created.library.At(definition.id).kind == AssetsUI::Kind::StateTree)
+            {
+                if (code == VK_DELETE)
+                    Execute(Action::AIRemoveState);
+            }
+            else if (definition.node && !key.control && code == 'F')
+                Execute(Action::StateFrame);
+            else if (definition.node && code == VK_DELETE)
+                Execute(Action::RemoveState);
+            return;
+        }
         if (assetView.id)
         {
             if (code == VK_ESCAPE || command == Action::ShowAssets)
@@ -299,9 +376,35 @@ namespace Ace::Edit
     void Workspace::Wheel(Point point, int amount, std::vector<App::Event>& navigation)
     {
         const int steps = amount > 0 ? -1 : 1;
+        if (surfaceEditor.doc)
+        {
+            const auto& area = surfaceEditor.area;
+            if (!surfaceEditor.closing && area.Has(point))
+                surfaceEditor.view.Zoom({point.x - area.x, point.y - area.y}, -steps);
+            else if (!surfaceEditor.closing && assetView.viewport.Has(point))
+                assetView.Zoom(-steps);
+            return;
+        }
+        if (definition.id)
+        {
+            const auto& area = definition.area;
+            const auto kind = created.library.At(definition.id).kind;
+            if (kind == AssetsUI::Kind::StateTree || kind == AssetsUI::Kind::Query)
+            {
+                auto& offset = area.Has(point) ? definition.listScroll : definition.scroll;
+                offset = std::max(0, offset + steps * (area.Has(point) ? 1 : 32));
+            }
+            else if (area.Has(point) && definition.node)
+                definition.view.Zoom({point.x - area.x, point.y - area.y}, -steps);
+            else
+                definition.scroll = std::max(0, definition.scroll + steps);
+            return;
+        }
         if (assetView.id)
         {
-            if (assetView.choices.Has(point))
+            if (assetView.inspectorArea.Has(point))
+                assetView.inspectorOffset = std::max(0, assetView.inspectorOffset + 28 * steps);
+            else if (assetView.choices.Has(point))
                 assetView.scroll = std::max(0, assetView.scroll + steps);
             else if (assetView.viewport.Has(point))
                 assetView.Zoom(-steps);
@@ -434,11 +537,17 @@ namespace Ace::Edit
                 pressed.reset();
                 typing.reset();
                 shortcutCapture.reset();
+                menu = {};
                 frame.events = {};
             }
             for (auto event : frame.events)
             {
                 const Point point{int(float(event.x) / scale), int(float(event.y) / scale)};
+                if (menu.Open())
+                {
+                    MenuInput(event, point);
+                    continue;
+                }
                 switch (event.input)
                 {
                 case App::Input::Down:
@@ -449,10 +558,23 @@ namespace Ace::Edit
                     individual = event.shift;
                     toggleSelection = event.control;
                     down = point;
+                    if (definition.id)
+                    {
+                        canvasFocus = false;
+                        pressed = Hit(point);
+                        if (pressed->action == Action::StateNode)
+                        {
+                            definition.node = Key(pressed->value);
+                            definition.scroll = 0;
+                        }
+                        break;
+                    }
                     if (assetView.id)
                     {
                         canvasFocus = false;
                         pressed = Hit(point);
+                        if (pressed->action == Action::MatNode)
+                            surfaceEditor.node = Materials::Key(pressed->value);
                         assetView.last = point;
                         break;
                     }
@@ -473,7 +595,7 @@ namespace Ace::Edit
                             StartPlacement(pressed->value, pressed->action == Action::BrowseMesh);
                         if (pressed->action == Action::PickActor)
                             StartActorPlace(pressed->value);
-                        if (pressed->action == Action::PickClass)
+                        if (pressed->action == Action::PickClass || pressed->action == Action::PickVisual)
                             StartClassPlace(pressed->value);
                     }
                     break;
@@ -497,7 +619,13 @@ namespace Ace::Edit
                     navigation.push_back(event);
                     break;
                 case App::Input::Right:
-                    if (assetView.id)
+                    if (surfaceEditor.doc && !surfaceEditor.closing && primary && surfaceEditor.area.Has(point) && !pressed)
+                    {
+                        LeaveField();
+                        ShowMaterialMenu(point, !surfaceEditor.doc->Master());
+                        break;
+                    }
+                    if (assetView.id || (definition.id && !primary) || RightClick(point))
                         break;
                     canvasFocus = primary && viewRect.Has(point);
                     if (canvasFocus && !graphOpen)
@@ -534,7 +662,7 @@ namespace Ace::Edit
                 frame.look = frame.orbit = frame.pan = false;
                 frame.events = {};
             }
-            if (!graphOpen && !assetView.id)
+            if (!graphOpen && !assetView.id && !definition.id && !menu.Open())
                 Route(frame);
             else
                 navigating = false;
@@ -542,7 +670,7 @@ namespace Ace::Edit
             {
                 if (!document->Scripts().Paused())
                 {
-                    document->Tick(std::clamp(frame.seconds, 0.f, .08f));
+                    document->Tick(std::clamp(frame.seconds, 0.f, .08f), play->controlled);
                     if (document->Scripts().Busy())
                         DebugGraph(false);
                 }

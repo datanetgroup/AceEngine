@@ -63,14 +63,21 @@ namespace Ace::Edit
         std::istringstream input(result.original);
         std::string token;
         unsigned version{}, count{};
-        Require(bool(input >> token >> version >> result.serial >> count) && token == "AceClasses" && version == 1
-            && count && count <= 4096 && result.serial >= count, "Incompatible visual class library");
+        Require(bool(input >> token >> version >> result.serial >> count) && token == "AceClasses" && (version == 1 || version == 2)
+            && count <= 4096 && (count || version == 2) && result.serial >= count, "Incompatible visual class library");
         for (unsigned i = 0; i < count; ++i)
         {
             Asset item;
             std::size_t size{}, graph{};
-            Require(bool(input >> token >> item.id >> item.parent >> item.revision >> std::quoted(item.name) >> size >> graph)
-                && token == "class" && size && graph <= 2 * 1024 * 1024 && input.get() == '\n',
+            Require(bool(input >> token >> item.id >> item.parent >> item.revision >> std::quoted(item.name))
+                && token == "class", "Invalid visual class header");
+            if (version == 2)
+            {
+                std::string key;
+                Require(bool(input >> key >> std::quoted(item.folder)), "Invalid visual class base");
+                item.base = AssetsUI::ParseKind(key);
+            }
+            Require(bool(input >> size >> graph) && size && graph <= 2 * 1024 * 1024 && input.get() == '\n',
                 "Invalid visual class record");
             std::istringstream content(ReadBlock(input, size));
             if (item.parent)
@@ -98,9 +105,8 @@ namespace Ace::Edit
 
     std::string ClassLibrary::Encode() const
     {
-        Require(!assets.empty(), "Create a visual class before saving");
         std::ostringstream data;
-        data << "AceClasses 1 " << serial << ' ' << assets.size() << '\n';
+        data << "AceClasses 2 " << serial << ' ' << assets.size() << '\n';
         for (const auto& [id, asset] : assets)
         {
             std::ostringstream content;
@@ -109,6 +115,7 @@ namespace Ace::Edit
             else
                 Prototype(id).Save(content);
             data << "class " << id << ' ' << asset.parent << ' ' << asset.revision << ' ' << std::quoted(asset.name)
+                << ' ' << AssetsUI::Describe(asset.base).key << ' ' << std::quoted(asset.folder)
                 << ' ' << content.view().size() << ' ' << asset.script.size() << '\n'
                 << content.view() << '\n' << asset.script << '\n';
             Require(data.view().size() <= MaxLibrary - 4, "Visual class library is too large");

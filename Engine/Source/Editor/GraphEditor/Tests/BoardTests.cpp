@@ -35,8 +35,28 @@ void RunBoardTests()
     const auto write = board.Add(doc, {Op::Write, Pin::Bool, {0, 10, 501, 1}}, 200, 0);
     board.Connect(doc, {write, Socket::In}, {event, Socket::Next});
     Check(!board.compiled && board.problem == write, "Required input missing");
+    Check(!board.Compile(doc) && board.lastCompile.starts_with("Compile failed") && board.compileCount == 1
+        && board.problem == write, "Explicit failure did not report the broken node");
     board.Connect(doc, {event, Socket::Output}, {write, Socket::Input});
     Check(board.compiled && board.Wired({write, Socket::In}), "Palette wiring");
+    Check(board.lastCompile.empty() && board.compileCount == 1, "Edits kept stale feedback");
+    Check(board.Compile(doc) && board.lastCompile.starts_with("Compile succeeded"), "Success feedback");
+    const auto firstReport = board.lastCompile;
+    Check(board.Compile(doc) && board.lastCompile != firstReport && board.compileCount == 3, "Repeated compile feedback");
+    const Port input{write, Socket::Input}, execute{event, Socket::Next};
+    const Operation boolean{Op::Literal, Pin::Bool, {}, 0, true};
+    const Operation integer{Op::Literal, Pin::Int, {}, 0, 1};
+    Check(board.Compatible(input, boolean) && !board.Compatible(input, integer) &&
+        !board.Compatible(execute, boolean) && board.Compatible(execute, board.source.nodes.at(write).action),
+        "Contextual pin suggestions");
+    const auto previous = board.source.Encode();
+    const auto inserted = board.Add(doc, boolean, 0, 180, input);
+    Check(board.source.nodes.at(write).input == inserted && doc.Undo(), "Drop-to-add did not connect");
+    board.Sync(doc);
+    Check(board.source.Encode() == previous, "Insert and connect must undo together");
+    const auto unchanged = doc.Revision();
+    ExpectThrow<Error>([&] { board.Add(doc, integer, 0, 180, input); }, "Bad auto-connection");
+    Check(unchanged == doc.Revision() && board.source.Encode() == previous, "Invalid insertion changed history");
     board.Break(write);
     board.Disconnect(doc, {event, Socket::Output});
     Check(!board.compiled && board.problem == write && doc.Undo(), "Detach was not undoable");

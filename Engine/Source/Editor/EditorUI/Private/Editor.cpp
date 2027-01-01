@@ -64,7 +64,13 @@ namespace Ace::Edit
             const Document document(std::move(map));
             if (auto issues = document.Validate(meshes); !issues.empty())
                 throw std::runtime_error("Scene validation failed: " + issues.front());
-            const auto cooked = Graph::Cook(document.Map());
+            std::optional<AssetsUI::Definitions> definitions;
+            if (!document.Map().agentTrees.empty())
+            {
+                project.CheckClient(document.Map());
+                definitions = AssetsUI::Definitions::Open(project.File(root).parent_path());
+            }
+            const auto cooked = document.Cook(definitions ? &*definitions : nullptr);
             std::string data;
             if (project.standalone && destination.extension() == ".acescene")
                 data = cooked.Encode();
@@ -186,13 +192,35 @@ namespace Ace::Edit
         click(Action::Save);
         Require(!document->Dirty() && fs::exists(scenePath), "missing save");
         Require(fs::file_size(folder / "Thumbnail.bmp") == 54 + 400 * 200 * 4, "missing project thumbnail");
-        if (project.use && !document->Map().scripts.empty())
-            ExerciseGraph();
         if (project.checkRule)
         {
+            // Rule assets have their own palette and validation, independent of activation in a play session.
+            const auto priorSelection = document->Selected();
+            const auto& placements = document->Map().level.placements;
+            const auto objective = std::ranges::find(placements, project.ruleAsset, &Scene::Placement::prefab);
+            Require(objective != placements.end(), "missing placed rule asset");
+            Select({objective->id});
+            Draw(1440, 900, 1);
+            click(Action::GraphTab);
+            click(Action::GraphCompile);
+            Require(graphOpen && graph.asset == project.ruleAsset && graph.compiled, "rule graph did not compile");
+            const auto at = Point{viewRect.x + 7, viewRect.y + 7};
+            frame(at, {{Input::Right, at.x, at.y}});
+            Require(menu.Open() && !menu.items.empty() && std::ranges::all_of(menu.items, [&](const auto& option) {
+                if (option.action != Action::GraphAdd)
+                    return false;
+                const auto& op = graph.palette.at(option.value).action;
+                return !op.target.actor && op.pin <= Graph::Pin::Int && op.op != Graph::Op::Write && !op.RequiresV2();
+            }), "rule graph offered an unsupported operation");
+            frame({}, {{Input::Key, 0, 0, 27}});
+            click(Action::Camera);
+            Select(priorSelection);
+            Draw(1440, 900, 1);
             Execute(Action::ExportRule);
             Require(fs::file_size(folder / project.ruleFile) > 0, "missing compiled rule");
         }
+        else if (project.use && !document->Map().scripts.empty())
+            ExerciseGraph();
         const auto actor = *document->Selected().begin();
         const auto pose = document->Editor().Global(document->Editor().Find(actor));
         const auto start = View().view.Project(pose.position).value();
@@ -298,6 +326,8 @@ namespace Ace::Edit
         }
         const auto home = project.File(root).parent_path() / "Saved/Editor";
         const bool package = arguments.size() == 2 && arguments.front() == "--check-package";
+        const bool creation = (arguments.size() == 2 || (arguments.size() == 3 && arguments.back() == "--capture"))
+            && arguments.front() == "--check-creation";
         const bool verify = (arguments.size() == 2 || (arguments.size() == 4 && arguments[2] == "--scene"))
             && arguments.front() == "--check-editor";
         const bool unresolved = arguments.size() == 2 && arguments.front() == "--check-unresolved";
@@ -308,20 +338,20 @@ namespace Ace::Edit
         const bool captureSplit = arguments.size() == 3 && arguments[0] == "--split" && arguments[1] == "--capture";
         const bool capture = capturePackage || captureGraph || captureTools || captureSplit
             || (arguments.size() == 2 && arguments.front() == "--capture");
-        if (!arguments.empty() && !verify && !unresolved && !package && !windowCheck && !capture)
+        if (!arguments.empty() && !creation && !verify && !unresolved && !package && !windowCheck && !capture)
         {
             std::cout << "AceEditor (" << project.name << ") [[--graph|--package|--tools|--split] --capture FILE.bmp | "
                          "--check-editor NEW_DIRECTORY [--scene FILE] | --check-unresolved FILE | "
-                         "--check-package NEW_DIRECTORY | --check-window | "
+                         "--check-creation NEW_DIRECTORY [--capture] | --check-package NEW_DIRECTORY | --check-window | "
                          "--cook FILE [--scene FILE] [--resources DIR]]\n";
             return arguments.size() == 1 && arguments.front() == "--help" ? 0 : 2;
         }
         constexpr int width = 1440, height = 900;
-        if (verify || unresolved || package || capture || windowCheck)
+        if (verify || creation || unresolved || package || capture || windowCheck)
         {
-            const auto folder = verify || package ? fs::absolute(arguments[1])
+            const auto folder = verify || creation || package ? fs::absolute(arguments[1])
                 : Fresh(external.empty() ? root / "Engine/Saved/Editor" : home);
-            if ((verify || package) && !fs::create_directories(folder))
+            if ((verify || creation || package) && !fs::create_directories(folder))
                 throw std::runtime_error("Choose a new test directory");
             if (unresolved || (verify && arguments.size() == 4))
                 fs::copy_file(arguments.back(), folder / (project.level + ".acescene"));
@@ -329,6 +359,30 @@ namespace Ace::Edit
             if (windowCheck)
                 window.emplace(L"Ace Editor check", width, height, false);
             RHI::Device device(window ? window->Handle() : nullptr, width, height);
+            if (creation)
+            {
+                for (const bool reopened : {false, true})
+                {
+                    Workspace test(project, root, folder / "Saved/Editor", bin, device, nullptr, folder);
+                    test.ExerciseCreation(reopened, arguments.size() == 3);
+                    test.Close();
+                }
+                const auto materials = folder / "Materials";
+                for (const bool reopened : {false, true})
+                {
+                    Workspace test(project, root, materials / "Saved/Editor", bin, device, nullptr, materials);
+                    test.ExerciseMaterials(reopened, arguments.size() == 3);
+                    test.Close();
+                }
+                const auto agents = folder / "Agents";
+                for (const bool reopened : {false, true})
+                {
+                    Workspace test(project, root, agents / "Saved/Editor", bin, device, nullptr, agents);
+                    test.ExerciseAI(reopened, arguments.size() == 3);
+                    test.Close();
+                }
+                return 0;
+            }
             {
                 Workspace editor(project, root, folder, bin, device, nullptr,
                     verify || unresolved || package ? folder / "TestProject" : fs::path{});

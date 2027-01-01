@@ -1,4 +1,5 @@
 #include "Preview.h"
+#include <GraphRuntime/ActorEvents.h>
 #include <Workshop/Room.h>
 
 #include <Application/Window.h>
@@ -126,6 +127,7 @@ namespace Ace::Workshop
             Scene::Engine engine;
             auto& registry = engine.Types();
             Reflect::RegisterLinkedTypes(registry);
+            Graph::RegisterActorEvents(registry);
             if (project.scene.extension() == ".acescene")
             {
                 Projects::Names staged{project.scene.string()};
@@ -205,11 +207,11 @@ namespace Ace::Projects
     void StartWorkshop(Services& services)
     {
 #ifdef ACE_SHIPPING
-        services.Register({"[--check | --check-graph | --capture FILE.bmp]",
+        services.Register({"[--check | --check-graph | --check-ai | --capture FILE.bmp]",
 #else
         services.Register({"[--door FILE] [--check-scene | --check-prefabs | --check-viewport | --check-views | "
                            "--viewport [--capture FILE.bmp] | --capture FILE.bmp] "
-                           "| --scene FILE.acescene [--check | --check-graph | --capture FILE.bmp] | --gallery FILE.acepack [--capture FILE.bmp] | --check-gallery FILE.acepack "
+                           "| --scene FILE.acescene [--check | --check-graph | --check-ai | --capture FILE.bmp] | --gallery FILE.acepack [--capture FILE.bmp] | --check-gallery FILE.acepack "
                            "| --inspect [TYPE [--load FILE] [--edit ID VALUE] [--call ID [VALUE]] [--save FILE]]",
 #endif
             {{"ViewSpan", 4, 100}, {"EdgeScroll", 0, 1}, {"DoorOpen", 0, 1}, {"LampOn", 0, 1}}, Workshop::Run});

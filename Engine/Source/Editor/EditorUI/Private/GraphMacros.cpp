@@ -66,13 +66,13 @@ namespace Ace::Edit
         Log("Saved project macro " + name);
     }
 
-    void Workspace::AddPaletteItem(Action action, Id value, Point point)
+    void Workspace::AddPaletteItem(Action action, Id value, Point point, std::optional<Port> from)
     {
         const auto x = int(std::lround(float(point.x - viewRect.x - pan.x) / zoom)) - 85;
         const auto y = int(std::lround(float(point.y - viewRect.y - pan.y) / zoom)) - 54;
         if (action == Action::GraphAdd)
         {
-            graph.Add(*document, graph.palette.at(value).action, x, y);
+            graph.Add(*document, graph.palette.at(value).action, x, y, from);
             return;
         }
         const auto path = File(levels.files.project, macros.at(value));

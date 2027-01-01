@@ -418,6 +418,8 @@ namespace Ace::Edit
             id = draft.Child(text, classes.selected);
         else
             throw std::invalid_argument("Select a class or a single actor first");
+        const auto& asset = draft.At(id);
+        CheckName(AssetsUI::LogicalPath(asset.folder, asset.name));
         PublishClasses(std::move(draft));
         classes.filter.clear();
         classes.scroll = 0;

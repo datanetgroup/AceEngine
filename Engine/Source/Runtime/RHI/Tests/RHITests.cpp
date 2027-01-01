@@ -81,7 +81,13 @@ void RunRHITests()
             && device.ReadPixel(140, 40) == 0x37bfe3, "Missing shared view or interface gutter");
         const std::array badRegions{Device::Region{&third, 40, 0}, Device::Region{&second, 50, 0}};
         ExpectThrow([&] { device.Compose(framePixels, badRegions); }, "Invalid second region");
+        ExpectThrow([&] { device.Compose(framePixels, regions, {150, 6, 11, 48}); }, "Invalid overlay");
         Check(device.ReadPixel(56, 40) == 0xffcc11, "Partial viewport composition");
+        auto menu = framePixels;
+        menu.at(40 * 160 + 56) = 0xff8a6312;
+        device.Compose(menu, regions, {30, 20, 64, 34});
+        Check(device.ReadPixel(56, 40) == 0x8a6312 && device.ReadPixel(140, 40) == 0x37bfe3,
+            "Overlay pixels or view underneath");
         models[0].color = 0xffcc11;
         second.Resize(0, 0);
         Check(second.Render(frame).draws == 0, "Suspended view drew");

@@ -56,9 +56,7 @@ namespace Ace::Edit
         for (std::size_t i = 0; i < graph.palette.size(); ++i)
         {
             const auto& entry = graph.palette[i];
-            const auto& candidate = entry.action;
-            if (graph.asset == graph.ruleAsset && (candidate.pin > Graph::Pin::Int || candidate.target.actor
-                || candidate.op == Graph::Op::Write || candidate.RequiresV2()))
+            if (!graph.Allows(entry.action))
                 continue;
             if (paletteQuery.empty() || Lowercase(entry.title + " " + entry.group + " " + Category(entry.action.op)).find(paletteQuery)
                 != std::string::npos)
@@ -327,7 +325,9 @@ namespace Ace::Edit
         const bool paused = vm && vm->Paused() && vm->Debug().actor == graph.actor;
         c.Mark(Icon::Terminal, {x - 2, y + 7, 25, 27}, Mint);
         c.Text({x + 30, y, 122, 41}, "Execution", Text, 14, true);
-        const auto state = !graph.compiled ? "Needs repair" : !trace ? (vm ? "Waiting" : "Compiled")
+        const bool manual = !vm && !graph.lastCompile.empty();
+        const auto state = manual ? (graph.compiled ? "Passed" : "Failed")
+            : !graph.compiled ? "Needs repair" : !trace ? (vm ? "Waiting" : "Auto-compiled")
             : !trace->fault.empty() ? "Stopped" : paused ? "Breakpoint" : "Completed";
         const bool bad = !graph.compiled || (trace && !trace->fault.empty());
         const auto shade = bad ? Red : paused ? Yellow : Mint;
@@ -337,8 +337,25 @@ namespace Ace::Edit
         c.Text({x + 245, y, w - 245, 41}, summary, Subtle, 12, false, Align::Right);
         if (bad)
         {
-            c.Text({x, y + 49, w, 32}, trace && !trace->fault.empty() ? trace->fault : graph.message, Red, 13, true);
-            c.Text({x, y + 87, w, 28}, "Stop play before editing. Repair the marked node or use Migrate pins.", Subtle);
+            const bool locate = !vm && graph.problem && graph.source.nodes.contains(graph.problem);
+            const auto details = trace && !trace->fault.empty() ? trace->fault : graph.message;
+            c.Text({x, y + 43, w, 28}, manual ? graph.lastCompile : vm ? "Execution stopped" : "Check the graph", Red, 13, true);
+            c.Text({x, y + 76, w - (locate ? 130 : 0), 28}, details, Text, 13);
+            if (locate)
+            {
+                const Rect jump{x + w - 123, y + 76, 123, 27};
+                Pill(c, jump, "Find node  #" + std::to_string(graph.problem), Tile, Red);
+                Zone(jump, Action::GraphLocate, details, graph.problem);
+            }
+            return;
+        }
+        if (manual)
+        {
+            c.Fill({x, y + 46, w, 33}, Active, 5);
+            c.Mark(Icon::Check, {x + 5, y + 48, 28, 28}, Mint);
+            c.Text({x + 37, y + 46, w - 45, 33}, graph.lastCompile, Mint, 13, true);
+            c.Text({x, y + 84, w, 27}, document->Dirty() ? "Unsaved edits    /    Ctrl+S to save"
+                : "No unsaved edits", Subtle);
             return;
         }
         if (!trace)

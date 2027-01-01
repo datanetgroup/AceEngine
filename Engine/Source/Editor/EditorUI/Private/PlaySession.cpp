@@ -1,4 +1,5 @@
 #include "Workspace.h"
+#include <PlayerControl/Controller.h>
 
 #ifndef NOMINMAX
 #define NOMINMAX
@@ -41,7 +42,7 @@ namespace Ace::Edit
         }
 
         // A failed compile must leave neither a visible window nor a play world.
-        document->Start(mode);
+        document->Start(mode, &created.library);
         play = std::move(session);
         defaults = false;
         canvasFocus = true;
@@ -96,7 +97,9 @@ namespace Ace::Edit
         play->freeCamera = false;
         canvasFocus = true;
         FollowActor();
-        Log("Controlling " + document->Map().Name(actor.actor) + ". Move with WASD, Q and E. F4 ejects.");
+        const auto* movement = Graph::Movement(document->World().Read(actor));
+        Log("Controlling " + document->Map().Name(actor.actor) + (movement && movement->grounded ?
+            ". Move with WASD. F4 ejects." : ". Move with WASD, Q and E. F4 ejects."));
     }
 
     void Workspace::FollowActor()
@@ -112,32 +115,15 @@ namespace Ace::Edit
             return;
         }
         auto& view = play->window ? play->camera.view : View().view;
-        auto state = view.State();
-        state.pivot = world.Global(play->controlled).position;
-        view.Set(state);
+        Player::Follow(world, play->controlled, view);
     }
 
     void Workspace::ControlActor(const Render::InputFrame& input)
     {
         if (!input.focused || !play->controlled || document->Paused() || document->Scripts().Busy())
             return;
-        auto& world = document->World();
-        const auto actor = play->controlled;
-        if (!world.Alive(actor) || input.fly == Scene::Vec3{})
-            return;
         const auto& camera = play->window ? play->camera : View();
-        const auto lateral = camera.view.Right();
-        const Scene::Vec3 forward{lateral.z, 0, -lateral.x};
-        const auto motion = lateral * input.fly.x + forward * input.fly.z + Scene::Vec3{0, input.fly.y, 0};
-        const auto distance = camera.flySpeed * std::clamp(input.seconds, 0.f, .08f);
-        auto delta = motion * (distance / std::max(1.f, Render::Length(motion)));
-        const auto& current = world.Read(actor);
-        // Keep a parent's non-uniform scale and shear out of world-space speed.
-        if (current.parent)
-            delta = world.Global(world.Find(current.parent)).Inverse().Vector(delta);
-        auto moved = current.local;
-        moved.position = moved.position + delta;
-        world.Move(actor, moved);
+        Player::Move(document->World(), play->controlled, camera.view, input, camera.flySpeed);
     }
 
     void Workspace::PollPlayWindow(float seconds)

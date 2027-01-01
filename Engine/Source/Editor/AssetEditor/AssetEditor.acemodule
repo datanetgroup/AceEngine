@@ -1,0 +1,22 @@
+{
+    "schema": 1,
+    "name": "AssetEditor",
+    "role": "Editor",
+    "targets": ["Editor"],
+    "public": ["Reflection", "GraphCanvas", "Assets", "AgentAI"],
+    "private": ["Core", "AssetTools"],
+    "system": [],
+    "sources": [
+        "Public/AssetEditor/Types.h",
+        "Private/Types.cpp",
+        "Public/AssetEditor/Definitions.h",
+        "Private/Definitions.cpp",
+        "Public/AssetEditor/TexturePreview.h",
+        "Private/TexturePreview.cpp",
+        "Public/AssetEditor/Inspectors.h",
+        "Private/Inspectors.cpp",
+        "Private/TextureInspector.cpp"
+    ],
+    "tests": ["Tests/DefinitionTests.cpp", "Tests/InspectorTests.cpp"],
+    "suites": ["AssetEditor.Definitions=RunDefinitionTests", "AssetEditor.Inspectors=RunInspectorTests"]
+}

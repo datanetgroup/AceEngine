@@ -53,6 +53,9 @@ namespace Ace::RHI
         // Validate every rectangle before changing the target. Regions are copied in order.
         struct Region { const Device* view; int x, y; };
         void Compose(std::span<const std::uint32_t> pixels, std::span<const Region> regions);
+        // Restore a rectangular portion of the interface above all viewports.
+        struct InterfaceRect { int x, y, width, height; };
+        void Compose(std::span<const std::uint32_t> pixels, std::span<const Region> regions, InterfaceRect overlay);
         void Present();
 
         // Synchronous test readback, top-left origin, 0xRRGGBB. Call before Present.

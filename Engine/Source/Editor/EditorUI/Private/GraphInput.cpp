@@ -1,4 +1,5 @@
 #include "Workspace.h"
+#include <GraphCanvas/Graph.h>
 
 #include <algorithm>
 #include <cmath>
@@ -71,9 +72,9 @@ namespace Ace::Edit
         case Action::GraphInsertMacro: AddPaletteItem(action, value, viewRect.Center()); break;
         case Action::GraphCompile:
             graph.Compile(*document);
-            if (graph.problem)
-                graph.selection = {graph.problem};
-            Log(graph.message);
+            if (graph.problem && graph.source.nodes.contains(graph.problem))
+                GraphAction(Action::GraphLocate, graph.problem);
+            Log(graph.lastCompile + "    /    " + graph.message);
             break;
         case Action::GraphFrame: fitGraph = true; break;
         case Action::GraphLocate:
@@ -122,11 +123,15 @@ namespace Ace::Edit
         case Action::GraphArg:
         {
             const auto& args = document->Map().arguments;
-            const auto it = args.find({graph.actor, key});
-            begin(it == args.end() ? Reflect::Format(graph.source.variables.at(key).data.initial) : it->second);
+            const auto owner = graphOpen ? graph.actor : *document->Selected().begin();
+            const auto& variables = graphOpen ? graph.source.variables : inspector.variables;
+            const auto it = args.find({owner, key});
+            begin(it == args.end() ? Reflect::Format(variables.at(key).data.initial) : it->second);
             break;
         }
-        case Action::GraphReset: document->Argument(graph.actor, key, {}); break;
+        case Action::GraphReset:
+            document->Argument(graphOpen ? graph.actor : *document->Selected().begin(), key, {});
+            break;
         case Action::GraphPart: part = part == value ? 0 : value; break;
         case Action::GraphComponent:
             part = document->AddComponent(graph.asset, part, registry.Create(key));
@@ -145,8 +150,9 @@ namespace Ace::Edit
             SaveMacro(text);
         else if (field.action == Action::GraphArg)
         {
-            const auto& initial = graph.source.variables.at(key).data.initial;
-            document->Argument(graph.actor, key, Reflect::Parse(initial, text));
+            const auto& variables = graphOpen ? graph.source.variables : inspector.variables;
+            const auto& initial = variables.at(key).data.initial;
+            document->Argument(graphOpen ? graph.actor : *document->Selected().begin(), key, Reflect::Parse(initial, text));
         }
         else if (field.action != Action::GraphFilter)
             graph.Change(*document, "Edited graph property", [&](auto& draft) {
@@ -216,6 +222,8 @@ namespace Ace::Edit
                 graph.Disconnect(*document, from);
             else if (hit.action == Action::GraphPort)
                 graph.Connect(*document, from, ToPort(hit.value));
+            else if (hit.action == Action::GraphPan)
+                ShowGraphMenu(end, from);
             break;
         }
         case Action::GraphAdd:
@@ -237,32 +245,20 @@ namespace Ace::Edit
     void Workspace::FrameGraph()
     {
         fitGraph = false;
-        int x0 = 0, y0 = 0, x1 = 170, y1 = 108;
-        if (!graph.source.nodes.empty())
-        {
-            const auto& n = graph.source.nodes.begin()->second;
-            x0 = n.x;
-            y0 = n.y;
-            x1 = x0 + 170;
-            y1 = y0 + 108;
-        }
+        std::vector<GraphCanvas::Bounds> nodes;
         for (const auto& [id, n] : graph.source.nodes)
-        {
-            x0 = std::min(x0, n.x);
-            y0 = std::min(y0, n.y);
-            x1 = std::max(x1, n.x + 170);
-            y1 = std::max(y1, n.y + 108);
-        }
-        zoom = std::clamp(std::min(float(viewRect.w - 66) / float(x1 - x0), float(viewRect.h - 84) / float(y1 - y0)),
-            .25f, 1.2f);
-        pan = {viewRect.w / 2 - Round(.5f * zoom * float(x0 + x1)), viewRect.h / 2 - Round(.5f * zoom * float(y0 + y1))};
+            nodes.push_back({n.x, n.y, 170, 108});
+        GraphCanvas::View view;
+        view.Fit(viewRect.w, viewRect.h, nodes);
+        pan = {view.pan.x, view.pan.y};
+        zoom = view.zoom;
     }
 
     void Workspace::ZoomGraph(Point mouse, int direction)
     {
-        const float next = std::clamp(zoom * (direction > 0 ? 1.12f : 1 / 1.12f), .25f, 2.f);
-        const auto x = mouse.x - viewRect.x, y = mouse.y - viewRect.y;
-        pan = {x - Round(float(x - pan.x) * next / zoom), y - Round(float(y - pan.y) * next / zoom)};
-        zoom = next;
+        GraphCanvas::View view{{pan.x, pan.y}, zoom};
+        view.Zoom({mouse.x - viewRect.x, mouse.y - viewRect.y}, direction);
+        pan = {view.pan.x, view.pan.y};
+        zoom = view.zoom;
     }
 }

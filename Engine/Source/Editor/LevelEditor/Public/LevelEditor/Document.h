@@ -1,5 +1,6 @@
 #pragma once
 
+#include <AgentAI/Session.h>
 #include <GraphCompiler/Source.h>
 #include <GraphRuntime/Session.h>
 #include <World/Map.h>
@@ -15,6 +16,7 @@ namespace Ace::Edit
     using Scene::Id;
     using Selection = std::set<Id>;
     class ClassLibrary;
+    namespace AssetsUI { class Definitions; }
     enum class Mode { Edit, Play, Simulate };
 
     struct Detail
@@ -86,6 +88,8 @@ namespace Ace::Edit
         Graph::Source Script(Id prefab) const;
         void Script(Id prefab, const Graph::Source& source, std::string action);
         void Argument(Id actor, Graph::Key variable, std::optional<Reflect::Value> value);
+        // Apply matching exposed variables in a single, all-or-nothing selection edit.
+        std::size_t ApplyData(const std::map<std::string, Reflect::Value>& fields);
         Id AddComponent(Id prefab, Id parent, Reflect::Object component);
         Id AddInteraction(Id prefab, Id parent, const Reflect::Registry& types);
         Id AddPart(Id prefab, Id parent, Scene::Data data);
@@ -94,11 +98,16 @@ namespace Ace::Edit
         void Reparent(Id prefab, Id part, Id parent);
         void RemoveComponent(Id prefab, Id part);
         Graph::Session& Scripts() const;
-        void Start(Mode purpose);
+        // A zero tree ID removes the assignment, including across multi-selection.
+        void AssignTree(Id tree);
+        bool UsesTree(Id tree) const;
+        const AI::Agent* Agent(Id actor) const;
+        Scene::Map Cook(const AssetsUI::Definitions* definitions = nullptr) const;
+        void Start(Mode purpose, const AssetsUI::Definitions* definitions = nullptr);
         void Stop();
         void Pause();
-        void Step();
-        void Tick(float seconds);
+        void Step(Scene::Handle controlled = {});
+        void Tick(float seconds, Scene::Handle controlled = {});
         Mode State() const { return mode; }
         bool Paused() const { return paused; }
         std::uint64_t Steps() const { return ticks; }
@@ -115,6 +124,7 @@ namespace Ace::Edit
         std::deque<Snapshot> history;
         std::unique_ptr<Scene::GameInstance> game;
         std::unique_ptr<Graph::Session> scripts;
+        std::unique_ptr<AI::Session> agents;
         std::size_t cursor{};
         Id saved{}, serial{}, nextActor{}, nextPrefab{};
         Mode mode = Mode::Edit;

@@ -3,7 +3,7 @@
     "name": "LevelEditor",
     "role": "Editor",
     "targets": ["Editor"],
-    "public": ["World", "Renderer", "Projects", "GraphCompiler", "GraphRuntime"],
+    "public": ["AssetEditor", "AgentAI", "World", "Renderer", "Projects", "GraphCompiler", "GraphRuntime"],
     "private": ["AssetTools", "Core"],
     "system": [],
     "sources": [
@@ -16,6 +16,7 @@
         "Private/Outliner.cpp",
         "Private/VisualClass.cpp",
         "Private/VisualClasses.cpp",
+        "Private/VisualBases.cpp",
         "Private/ClassStorage.cpp",
         "Private/ClassLinks.cpp",
         "Private/Project.cpp"

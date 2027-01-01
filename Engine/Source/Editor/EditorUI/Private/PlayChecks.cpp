@@ -1,4 +1,5 @@
 #include "Workspace.h"
+#include <GraphRuntime/ActorEvents.h>
 
 #ifndef NOMINMAX
 #define NOMINMAX
@@ -42,6 +43,16 @@ namespace Ace::Edit
             auto& world = document->World();
             return world.Global(world.Find(id)).position;
         };
+        const auto targetPivot = [&] {
+            auto& world = document->World();
+            const auto handle = world.Find(id);
+            const auto& owner = world.Read(handle);
+            if (Graph::Movement(owner))
+                for (const auto& component : owner.components)
+                    if (std::holds_alternative<Scene::Camera>(component.data))
+                        return world.Global(handle, component.id).position;
+            return current();
+        };
         const auto move = [&](bool focus = true) {
             this->Input({focus, false, false, .05f, {1, 0, 1}, {}, {}});
         };
@@ -58,21 +69,32 @@ namespace Ace::Edit
         move();
         Require(View().view.State().pivot == camera.pivot, "edit navigation leaked into play");
         key(VK_F4);
-        Require(play->controlled.actor == id && View().view.State().pivot == original.position, "possess selection");
+        Require(play->controlled.actor == id && View().view.State().pivot == targetPivot(), "possess selection");
+        const auto* movement = Graph::Movement(document->World().Read(play->controlled));
+        const auto speed = movement ? movement->speed : View().flySpeed;
+        const bool grounded = movement && movement->grounded;
+        // An unpossessed AI pawn can already have taken a step in the first
+        // frame. Measure player input from the instant control changes hands.
+        const auto possessed = current();
+        const auto* agent = document->Agent(id);
+        Require(agent || possessed == original.position, "uncontrolled pawn moved");
         move(false);
-        Require(current() == original.position, "unfocused input moved the actor");
+        Require(current() == possessed && (!agent || agent->suspended), "unfocused input or AI moved a possessed actor");
         move();
         const auto moved = current();
-        Require(std::abs(Render::Length(moved - original.position) - View().flySpeed * .05f) < .001f
-            && moved == View().view.State().pivot && document->Editor().Global(actor) == original,
+        Require(std::abs(Render::Length(moved - possessed) - speed * .05f) < .001f
+            && targetPivot() == View().view.State().pivot && document->Editor().Global(actor) == original,
             "movement speed, follow or isolation");
         key(VK_F7);
         move();
         Require(current() == moved, "paused input moved the actor");
         key(VK_F7);
+        const auto attached = View().view.State().pivot;
         key(VK_F4);
         move();
-        Require(!play->controlled && play->freeCamera && current() == moved && View().view.State().pivot != moved,
+        const bool resumed = agent ? !agent->suspended && Render::Length(current() - moved) <= speed * .05f + .001f
+                                   : current() == moved;
+        Require(!play->controlled && play->freeCamera && resumed && View().view.State().pivot != attached,
             "ejection did not transfer movement to the free camera");
         key(VK_F5);
         isolated();
@@ -90,14 +112,16 @@ namespace Ace::Edit
             PlayWindowInput({true, false, false, 0, {}, {}, keys});
         };
         input(VK_F4);
+        const auto windowOrigin = current();
         move();
-        Require(current() == original.position, "editor input leaked into the separate window");
+        Require(current() == windowOrigin, "editor input leaked into the separate window");
         PlayWindowInput({true, false, false, .05f, {0, 1, 0}, {}, {}});
         input(VK_F7);
         const auto tick = document->Steps();
         input(VK_F8);
         this->Input({true, false, false, .05f, {}, {}, {}});
-        Require(current().y > original.position.y && play->camera.view.State().pivot == current()
+        const auto rise = grounded ? 0.f : speed * .05f;
+        Require(std::abs(current().y - windowOrigin.y - rise) < .001f && play->camera.view.State().pivot == targetPivot()
             && View().view.State().pivot == camera.pivot && document->Paused() && document->Steps() == tick + 1,
             "separate camera, pause or single step");
         const auto window = static_cast<HWND>(play->window->Handle());

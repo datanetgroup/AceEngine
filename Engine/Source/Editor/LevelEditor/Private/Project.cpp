@@ -8,6 +8,12 @@
 
 namespace Ace::Edit
 {
+    void Project::CheckClient(const Scene::Map& scene) const
+    {
+        if (!scene.agentTrees.empty() && !supportsAgents)
+            throw std::invalid_argument("State Trees work in editor play. Enable AgentAI in the game's client before launching or packaging.");
+    }
+
     std::vector<std::string> ProjectsIn(const fs::path& root)
     {
         std::vector<std::string> names;

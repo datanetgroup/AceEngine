@@ -15,7 +15,7 @@ From a source checkout with CMake, Ninja and MinGW on PATH, run the following in
 ```powershell
 cmake --preset windows-debug
 cmake --build --preset windows-debug --target AceBuild
-$sdk = Join-Path $env:LOCALAPPDATA 'Ace/Engines/0.4.0'
+$sdk = Join-Path $env:LOCALAPPDATA 'Ace/Engines/0.5.0'
 & .\Engine\Binaries\Windows\windows-debug\AceBuild.exe install --output $sdk --jobs 6
 $ace = Join-Path $sdk 'Bin/AceBuild.exe'
 & $ace verify-install
@@ -87,6 +87,8 @@ Get-Content "$copy\Saved\Upgrade\Report.txt"
 
 Upgrade copies authored files and editor scenes, rewrites only the engine field on project and local plugin descriptors, resolves both game configurations and preserves the previous descriptors in `Saved/Upgrade/Original`. It leaves generated builds and old associations behind. The original directory remains the recovery copy. If validation fails, read the reported missing module, plugin or incompatible version. Correct a copy of the input, then retry with the same unused destination. The incomplete work stays in a separate `.partial-*` directory. Upgrade does not convert arbitrary C++ APIs, binary plugins, recordings or asset schemas. Rebuild and test scenes before adopting the new copy.
 
+For a 0.4 project, keep the old SDK and open the upgraded project with 0.5. Class libraries and material graphs may use newer storage versions on save. The upgrade copies source modules and adjusts schema-1 engine fields. For custom C++ bindings, see [gameplay registration and possession](PluginAPI.md#upgrade-a-projects-gameplay-binding).
+
 ## Compatibility
 
 | Component | Supported combination |
@@ -107,9 +109,15 @@ From a source checkout after building AceBuild, run the distribution test in Pow
 cmake -P Engine/Build/CheckDistribution.cmake
 ```
 
-The test creates a unique folder under `TEMP` outside the checkout and prints its transcript path. It installs and moves the engine, repairs a stale association, rejects a damaged header and an incompatible compiler identity, then launches the installed tools with only Windows system tools on PATH. The host adds the selected compiler for build actions. The test cleans and rebuilds the project editor, then keeps both installations and project copies for inspection.
+The test creates a unique folder under `TEMP` outside the checkout and prints its transcript path. It installs and moves the engine, repairs a stale association, rejects a damaged header and an incompatible compiler identity, then launches the installed tools with only Windows system tools on PATH. It builds an external project, runs the class, material and [character AI](CharacterAI.md) walkthroughs, packages the games, checks plugin isolation and tests upgrade recovery.
 
-To exercise a trusted SDK ZIP from the same source revision, set `ACE_MINGW_BIN` and pass `"-DARCHIVE=path/to/Ace-0.4.0-Windows-x64.zip"` before `-P`. This route extracts the ZIP and runs the portable tools inside it, including for the upgrade fixture.
+Pass `"-DARCHIVE=path/to/Ace-0.5.0-Windows-x64.zip"` before `-P` to test an existing trusted SDK archive from the same revision. Set `ACE_MINGW_BIN` to the matching compiler directory first.
+
+Pass `"-DPREVIOUS_ARCHIVE=path/to/Ace-0.4.0-Windows-x64.zip"` for release verification. The test checks the published digest, extracts a separate 0.4.0 SDK, creates Workshop with its Mechanisms plugin and saves a scene with the old editor. It exercises a failed upgrade, retries, compares the original files and descriptor backups, rebuilds the project and runs the migrated game. Omitting this argument exercises a local schema-1 descriptor fixture.
+
+The 0.5.0 development check on 2026-12-31 used a separate installation and the published 0.4.0 SDK. The installed Blank editor created a Character and child class, applied a Data Asset, previewed animation states and authored two finishes on one mesh. Both levels ran after cooking and relocation. The Lantern example supplied an inspector through the installed headers. The migration test preserved the original Workshop and Mechanisms files, recovered from a missing resource and packaged the upgraded project. Repeat the full script against the exact release archive before publication.
+
+### Earlier baseline
 
 On 2026-12-19 the Windows x64 check passed with MinGW GCC 15.2.0 and WARP on the development PC.
 

@@ -81,6 +81,37 @@ namespace Ace::Edit
         });
     }
 
+    std::size_t Document::ApplyData(const std::map<std::string, Reflect::Value>& fields)
+    {
+        if (Selected().empty())
+            throw std::invalid_argument("Select at least one actor to apply data");
+        std::size_t count{};
+        Change("Applied data asset", [&](Scene::Map& map, Selection& selection) {
+            std::map<Id, Graph::Source> sources;
+            for (const auto actor : selection)
+            {
+                const auto prefab = map.At(actor).prefab;
+                if (!sources.contains(prefab))
+                    sources.emplace(prefab, Script(prefab));
+                const auto before = count;
+                for (const auto& [key, decl] : sources.at(prefab).variables)
+                {
+                    if (!decl.data.exposed || !fields.contains(decl.name))
+                        continue;
+                    const auto& value = fields.at(decl.name);
+                    if (Graph::TypeOf(decl.data.initial) != Graph::TypeOf(value))
+                        throw std::invalid_argument("Wrong data type for exposed variable " + decl.name);
+                    Graph::CheckValue(value);
+                    map.arguments[{actor, key}] = Reflect::Format(value);
+                    ++count;
+                }
+                if (before == count)
+                    throw std::invalid_argument("No matching exposed variables on actor " + std::to_string(actor));
+            }
+        });
+        return count;
+    }
+
     Id Document::AddComponent(Id prefab, Id parent, Reflect::Object component)
     {
         return AddPart(prefab, parent, std::move(component));

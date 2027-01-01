@@ -3,6 +3,9 @@
 #include <Application/Window.h>
 #include <Assets/Package.h>
 #include <GraphRuntime/ActorEvents.h>
+#include <AgentAI/Probe.h>
+#include <AgentAI/Session.h>
+#include <PlayerControl/Controller.h>
 #include <Projects/Host.h>
 #include <RHI/Device.h>
 #include <Reflection/Registry.h>
@@ -27,7 +30,8 @@ namespace Ace::@PROJECT@
         }
         const bool capture = args.size() == 2 && args[0] == "--capture";
         const bool graph = args.size() == 1 && args[0] == "--check-graph";
-        const bool check = graph || (args.size() == 1 && args[0] == "--check-scene");
+        const bool aiCheck = args.size() == 1 && args[0] == "--check-ai";
+        const bool check = graph || aiCheck || (args.size() == 1 && args[0] == "--check-scene");
         if (!args.empty() && !capture && !check)
             throw std::invalid_argument("Use --help for available actions");
 
@@ -46,15 +50,22 @@ namespace Ace::@PROJECT@
         };
         scripts.BeginPlay();
         run();
+        if (aiCheck)
+        {
+            std::cout << AI::Probe(world, map);
+            return 0;
+        }
+        AI::Session agents(world, map);
+        Player::Controller player;
         const auto activate = [&] {
-            Activate(world, {}, scripts);
+            Activate(world, player.Targets(), scripts);
             run();
         };
 
         constexpr int width = 1120, height = 700;
         std::optional<App::Window> window;
         if (!check && !capture)
-            window.emplace(L"@PROJECT@   |   Space activate    Wheel zoom    Esc exit", width, height);
+            window.emplace(L"@PROJECT@   |   Space activate    F4 possess    Tab next pawn    WASD move    Wheel zoom    Esc exit", width, height);
         RHI::Device device(window ? window->Handle() : nullptr, width, height);
         Render::Renderer renderer(device);
         Render::Library library;
@@ -109,11 +120,14 @@ namespace Ace::@PROJECT@
         while (window->Poll() && !window->Held(27))
         {
             const auto now = Clock::now();
-            scripts.Timers(std::chrono::duration<double>(now - last).count());
+            const auto dt = std::chrono::duration<float>(now - last).count();
+            scripts.Timers(dt);
             last = now;
             if (scripts.Busy())
                 run();
             view.Resize(window->Width(), window->Height(), window->DpiScale());
+            player.Update(world, view, Render::Sample(*window, dt));
+            agents.Advance(dt, player.Controlled());
             for (const auto& event : window->Events())
             {
                 if (event.input == App::Input::Key && event.value == ' ')
@@ -137,7 +151,7 @@ namespace Ace::Projects
 {
     void Start@PROJECT@(Services& services)
     {
-        services.Register({"[--scene FILE.acescene] [--check-scene | --check-graph | --capture FILE.bmp]",
+        services.Register({"[--scene FILE.acescene] [--check-scene | --check-graph | --check-ai | --capture FILE.bmp]",
             {{"ViewSpan", 4, 100}, {"EdgeScroll", 0, 1}}, @PROJECT@::Run});
     }
 

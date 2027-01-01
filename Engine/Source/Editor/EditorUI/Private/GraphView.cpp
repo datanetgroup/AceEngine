@@ -1,4 +1,5 @@
 #include "GraphStyle.h"
+#include "GraphDrawing.h"
 
 #include <algorithm>
 #include <cmath>
@@ -7,24 +8,7 @@ namespace Ace::Edit
 {
     namespace
     {
-        int Pixels(int length, float zoom) { return int(std::lround(float(length) * zoom)); }
-
-        void Wire(Canvas& c, Point start, Point end, Color color, float zoom, bool active)
-        {
-            const int dx = end.x - start.x;
-            const auto weight = active ? 3.2f : 2.f;
-            const int reach = std::clamp(std::abs(dx) / 2, 18, 110);
-            if (dx > Pixels(380, zoom))
-            {
-                const int r = Pixels(27, zoom);
-                const int low = std::max(start.y, end.y) + Pixels(145, zoom);
-                c.Curve(start, {start.x + r, start.y}, {start.x + r, low}, {start.x + r * 2, low}, color, weight);
-                c.Line({start.x + r * 2, low}, {end.x - r * 2, low}, color, weight);
-                c.Curve({end.x - r * 2, low}, {end.x - r, low}, {end.x - r, end.y}, end, color, weight);
-            }
-            else
-                c.Curve(start, {start.x + reach, start.y}, {end.x - reach, end.y}, end, color, weight);
-        }
+        using Drawing::Pixels, Drawing::Wire;
     }
 
     Point Workspace::GraphPoint(int x, int y) const
@@ -156,8 +140,19 @@ namespace Ace::Edit
                 Pill(c, migrate, "Migrate pins", Panel, Subtle);
                 Zone(migrate, Action::GraphMigrate, "Update compatible field IDs using reflection aliases");
             }
-            Pill(c, compile, "Compile", graph.compiled ? Active : Panel, graph.compiled ? Mint : Amber);
-            Zone(compile, Action::GraphCompile, "Check types, bindings, execution and required inputs");
+            const bool recent = !graph.lastCompile.empty() && notice.starts_with(graph.lastCompile)
+                && Clock::now() < noticeUntil;
+            if (recent)
+            {
+                const auto color = graph.compiled ? Mint : Red;
+                c.Fill(compile, graph.compiled ? Active : Panel, 5);
+                c.Mark(graph.compiled ? Icon::Check : Icon::Close, {compile.x + 5, bar, 23, 28}, color);
+                c.Text({compile.x + 30, bar, 73, 28}, std::string(graph.compiled ? "Passed" : "Failed")
+                    + "  #" + std::to_string(graph.compileCount), color, 12, true);
+            }
+            else
+                Pill(c, compile, "Compile", graph.compiled ? Active : Panel, graph.compiled ? Mint : Amber);
+            Zone(compile, Action::GraphCompile, "Compile the current graph and show the result below. Save writes your edits.");
         }
         DrawNodes(c);
         DrawPalette(c);
@@ -177,18 +172,13 @@ namespace Ace::Edit
         const auto visited = [&](Key id) { return showing && trace->visited.contains(id); };
         const auto firstButton = buttons.size();
         c.Clip(viewRect);
-        c.Fill(viewRect, 0x0e141b);
-        Zone(viewRect, Action::GraphPan, "Drag to pan    Wheel to zoom    F to fit");
-        const auto origin = GraphPoint(0, 0);
-        const auto step = std::max(11, scale(28));
-        for (int x = viewRect.x + (origin.x - viewRect.x) % step; x < viewRect.x + viewRect.w; x += step)
-            for (int y = viewRect.y + (origin.y - viewRect.y) % step; y < viewRect.y + viewRect.h; y += step)
-                c.Fill({x, y, 2, 2}, 0x24303b);
+        Drawing::Grid(c, viewRect, GraphPoint(0, 0), zoom);
+        Zone(viewRect, Action::GraphPan, "Right-click to add a node    Drag to pan    Wheel to zoom    F to fit");
         if (nodes.empty())
         {
             const auto p = viewRect.Center();
             c.Text({p.x - 212, p.y - 47, 424, 36}, "Start with a switch or another event", Text, 17, true, Align::Center);
-            c.Text({p.x - 240, p.y - 9, 480, 36}, "Drag a node from the palette to this grid.", Subtle, 14, false, Align::Center);
+            c.Text({p.x - 240, p.y - 9, 480, 36}, "Right-click to add a node or drag one from the palette.", Subtle, 14, false, Align::Center);
         }
         for (const auto& [key, node] : nodes)
         {
@@ -295,7 +285,7 @@ namespace Ace::Edit
                     if (!graph.Wired(port)) c.Dot(point, r - 1, Deep);
                 }
                 if (CanEditGraph())
-                    Zone(area, Action::GraphPort, std::string(Graph::Name(type)) + "    Drag to connect or click to detach",
+                    Zone(area, Action::GraphPort, std::string(Graph::Name(type)) + "    Drag to a pin or empty space    Click to detach",
                         PortId(port));
             };
             if (!a.Pure() && !a.Entry()) pin(Socket::In, Pin::None);

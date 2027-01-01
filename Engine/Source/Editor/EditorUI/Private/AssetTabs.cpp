@@ -148,7 +148,7 @@ namespace Ace::Edit
             if (active)
                 c.Fill({rect.x + 7, rect.y + rect.h - 2, rect.w - 14, 2}, mesh ? Mint : Orange);
             c.Mark(mesh ? Icon::Cube : Icon::Grid, {rect.x + 4, rect.y + 9, 29, 29}, mesh ? Mint : Orange);
-            const auto file = entry.path.substr(entry.path.rfind('/') + 1);
+            const auto file = AssetsUI::DisplayPath(entry.path.substr(entry.path.rfind('/') + 1));
             c.Text({rect.x + 38, rect.y + 1, rect.w - 72, 24}, file, active ? Text : Subtle, 13, true);
             c.Text({rect.x + 38, rect.y + 23, rect.w - 72, 20},
                 std::string(mesh ? "Mesh" : "Texture") + "   #" + std::to_string(id), Dim, 11);

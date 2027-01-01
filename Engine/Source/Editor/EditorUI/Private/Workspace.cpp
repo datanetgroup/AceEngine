@@ -90,6 +90,12 @@ namespace Ace::Edit
             classes.error = e.what();
             Log("Visual classes unavailable. " + classes.error);
         }
+        try { created.library = AssetsUI::Definitions::Open(levels.files.project); }
+        catch (const std::exception& e)
+        {
+            created.error = e.what();
+            Log("Data, animation and AI assets unavailable. " + created.error);
+        }
         browser.directory = levels.files.project / "Content/Assets";
         Reimport(true);
         LoadLevel();
@@ -344,6 +350,13 @@ namespace Ace::Edit
             dirtyItems = false;
         }
         fields = document->Details(defaults, true);
+        inspector.variables.clear();
+        if (!Playing() && !defaults && !classes.active && document->Selected().size() == 1)
+        {
+            const auto prefab = document->Map().At(*document->Selected().begin()).prefab;
+            if (document->Map().classes.contains(prefab))
+                inspector.variables = document->Script(prefab).variables;
+        }
         inspector.tint.reset();
         inspector.mesh.reset();
         if (document->Selected().size() != 1 || (!defaults && !classes.active) || Playing())
@@ -398,7 +411,11 @@ namespace Ace::Edit
         return EditorItems(world);
     }
 
-    void Workspace::Snapshot(const fs::path& path) const { Publish(path, Graph::Cook(document->Map()).Encode()); }
+    void Workspace::Snapshot(const fs::path& path) const
+    {
+        project.CheckClient(document->Map());
+        Publish(path, document->Cook(&created.library).Encode());
+    }
 
     void Workspace::Standalone()
     {
@@ -496,7 +513,8 @@ namespace Ace::Edit
         auto errors = document->Validate(knownMeshes);
         try
         {
-            const auto cooked = Graph::Cook(document->Map());
+            project.CheckClient(document->Map());
+            const auto cooked = document->Cook(&created.library);
             if (project.checkRule)
                 project.checkRule(cooked.scripts.at(project.ruleAsset));
         }
@@ -541,6 +559,16 @@ namespace Ace::Edit
         const auto field = *typing;
         typing.reset();
         const auto previous = document->Revision();
+        if (field.action >= Action::MatOpen && field.action < Action::EndMaterial)
+        {
+            MaterialCommit(field.action, field.value);
+            return;
+        }
+        if (field.action >= Action::AddAsset && field.action < Action::EndCreated)
+        {
+            CreatedCommit(field.action, field.value);
+            return;
+        }
         if (field.action >= Action::ShowClasses && field.action <= Action::ClassRecover)
         {
             ClassCommit(field.action, field.value);
@@ -625,6 +653,16 @@ namespace Ace::Edit
 
     void Workspace::Execute(Action action, Id value)
     {
+        if (action >= Action::MatOpen && action < Action::EndMaterial)
+        {
+            MaterialAction(action, value);
+            return;
+        }
+        if (action >= Action::AddAsset && action < Action::EndCreated)
+        {
+            CreatedAction(action, value);
+            return;
+        }
         if (action >= Action::ShowClasses && action <= Action::ClassRecover)
         {
             ClassAction(action, value);
@@ -697,7 +735,7 @@ namespace Ace::Edit
         case Action::Simulate: Play(Mode::Simulate); break;
         case Action::Pause: document->Pause(); break;
         case Action::Step:
-            document->Step();
+            document->Step(play ? play->controlled : Scene::Handle{});
             if (Playing() && document->Scripts().Busy() && !document->Scripts().Paused())
                 DebugGraph(false);
             break;

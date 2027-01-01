@@ -86,7 +86,7 @@ namespace Ace::Edit
             c.Picture({card.x + (card.w - size) / 2, card.y + 2 + (area - size * 2 / 3) / 2, size, size * 2 / 3}, image);
             c.Text({card.x + 8, card.y + card.h - 42, card.w - 16, 23}, entry.name, active ? Mint : Text, 13, true);
             c.Text({card.x + 8, card.y + card.h - 21, card.w - 16, 19},
-                entry.parent ? "Child of " + library.At(entry.parent).name : "Actor class", Subtle, 11);
+                entry.parent ? "Child of " + library.At(entry.parent).name : AssetsUI::Describe(entry.base).name, Subtle, 11);
             if (active || card.Has(cursor))
                 c.Stroke(card, active ? Mint : Subtle, 6);
             if (valid && levels.pending.empty())
@@ -134,7 +134,7 @@ namespace Ace::Edit
         if (asset.parent)
             button(379, 195, Action::ClassParent, "Parent    " + classes.library.At(asset.parent).name, Subtle, !document->Dirty());
         else
-            c.Text({378, 10, 168, 36}, "Actor    /    Root class", Subtle, 13);
+            c.Text({378, 10, 168, 36}, std::string(AssetsUI::Describe(asset.base).name) + "    /    Root class", Subtle, 13);
         if (fs::exists(classes.recovery))
             button(width - 425, 123, Action::ClassRecover, "Recover draft", Orange);
         button(width - 294, 119, Action::Save, "Save class", Mint, document->Dirty());
